@@ -8,7 +8,7 @@ It uses sentence_transformers, a python framework which provides pretrained embe
     py -m venv venv
     venv/Scripts/activate
 ```
-3. Installing numpy, scikit-learn
+3. Installing numpy, scikit-learn and sentence_transformers
 ```bash
     pip install numpy
     pip install scikit-learn
