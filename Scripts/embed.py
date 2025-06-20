@@ -76,10 +76,11 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
                     key_subentries = list(rg_data[key]['subentries'])
                 else: key_subentries = []
                 for i, subentry in enumerate(key_subentries):
-                    vector = model.encode(rg_data[key]['header'][text])
+                    vector = model.encode(str(rg_data[key]['header'][text] + rg_data[key][subentry][text]))
                     vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
                     index.add_with_ids(vector, int(key + padding(i)))
-    faiss.write_index(index, './RG_embedded/{model_name}')
+
+    faiss.write_index(index, f'./RG_embedded/{model_name}')
 
 def embed_entries(input: Union[list[str], list[int]], model: str) -> list[RegestObject]:
     '''
@@ -151,6 +152,12 @@ def retrieve_top_examples(
     '''
     embed_regest(space, model, model_name)
     embed_entries(input, model)
+
+    
     
 
-embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
+# sample usage
+# embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
+
+if __name__ == "__main__":
+    embed_regest([i for i in range(3, 4)], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
