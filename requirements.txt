@@ -3,3 +3,4 @@ scikit-learn
 faiss-cpu
 numpy
 pandas
+-r RG_data/requirements.txt

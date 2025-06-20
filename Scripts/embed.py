@@ -14,7 +14,7 @@ import faiss
 import os
 
 def padding(i: int) -> str:
-    if i < 10: return str('0' + i)
+    if i < 10: return str('0' + str(i))
     return str(i)
 
 def embed_regest(rg_list: list[int], model: SentenceTransformer,
@@ -48,6 +48,9 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
     Die von embed_rg() erstellten Dateien sollen nicht mit gepushed
     werden.
     '''
+    if not os.path.exists('./RG_embedded'):
+        os.makedirs('./RG_embedded')
+
     if os.path.exists(f'./RG_embedded/{model_name}'):
         index = faiss.read_index(f'./RG_embedded/{model_name}')
     else: 
@@ -76,7 +79,7 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
                     key_subentries = list(rg_data[key]['subentries'])
                 else: key_subentries = []
                 for i, subentry in enumerate(key_subentries):
-                    vector = model.encode(str(rg_data[key]['header'][text] + rg_data[key][subentry][text]))
+                    vector = model.encode(str(rg_data[key]['header'][text] + rg_data[key]["subentries"][subentry][text]))
                     vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
                     index.add_with_ids(vector, int(key + padding(i)))
 
@@ -160,4 +163,4 @@ def retrieve_top_examples(
 # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
 
 if __name__ == "__main__":
-    embed_regest([i for i in range(3, 4)], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
+    embed_regest([i for i in range(3, 4)], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini', True)
