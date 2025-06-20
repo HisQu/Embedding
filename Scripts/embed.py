@@ -160,4 +160,4 @@ def retrieve_top_examples(
 # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
 
 if __name__ == "__main__":
-    embed_regest([i for i in range(3, 4)], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
+    embed_regest([i for i in range(1, 11)], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet')
