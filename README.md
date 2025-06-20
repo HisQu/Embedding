@@ -10,7 +10,7 @@ It uses sentence_transformers, a python framework which provides pretrained embe
 ```
 2. Installing numpy, scikit-learn and sentence_transformers and other requirements
 ```bash
-    pip install -re requirements.txt
+    pip install -r requirements.txt
 ```
 
 Alternatively, you can use the setup_env.bat if you are on Windows.
