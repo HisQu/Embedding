@@ -5,12 +5,17 @@ Dieses Modul stellt Embedding Operationen zur Verfügung
 import json
 import re
 from typing import Union
+from embedding_classes import RegestObject, SemanticSimilarity
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.preprocessing import normalize
 import numpy as np
-import pandas as pd
 import faiss
 import os
+
+def padding(i: int) -> str:
+    if i < 10: return str('0' + i)
+    return str(i)
 
 def embed_regest(rg_list: list[int], model: SentenceTransformer,
              model_name: str, resolved: bool = False):
@@ -45,7 +50,9 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
     '''
     if os.path.exists(f'./RG_embedded/{model_name}'):
         index = faiss.read_index(f'./RG_embedded/{model_name}')
-    else: index = faiss.IndexIDMap(faiss.IndexFlatIP(1100999999))
+    else: 
+        d = len(model.encode('Ich bin ein Test'))
+        index = faiss.IndexIDMap(faiss.IndexFlatIP(d))
     
     all_ids = faiss.vector_to_array(index.id_map)
 
@@ -55,21 +62,29 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
 
     for n in rg_list:
         with open("".join([
-            './RG_Data/rg_json/rg', str(n), '.json']), 
+            './RG_data/rg_json/rg', str(n), '.json']), 
                   'r', encoding='utf-8') as json_file:
             rg_data = json.load(json_file)
 
         rg_keys = list(rg_data.keys())
         if int(str(rg_keys[0]) + '00') not in all_ids:
             for key in rg_keys:
-                
+                vector = model.encode(rg_data[key]['header'][text])
+                vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+                index.add_with_ids(vector, int(key + '00'))
                 if 'subentries' in rg_data[key]:
                     key_subentries = list(rg_data[key]['subentries'])
                 else: key_subentries = []
+                for i, subentry in enumerate(key_subentries):
+                    vector = model.encode(rg_data[key]['header'][text])
+                    vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+                    index.add_with_ids(vector, int(key + padding(i)))
+    faiss.write_index(index, './RG_embedded/{model_name}')
 
-def embed_sentences(input: list[str], model: str):
+def embed_entries(input: Union[list[str], list[int]], model: str) -> list[RegestObject]:
     '''
     Embedded die eingegebenen Sätze mithilfe des gegebenen Models
+    -> Soll zukünftig Faiss Vector Store zurückgeben
     
     ### Parameter
     - input:    list[str]
@@ -78,18 +93,26 @@ def embed_sentences(input: list[str], model: str):
                 Das zu verwendende Embedding Modell
     
     ### Rückgabe
-    RegestObject
+    list[RegestObject]
     '''
+    examples = []
+    if type(input) == list[int]:
+        for i in input:
+            pass
+    else: 
+        for i, sent in enumerate(input):
+            examples += RegestObject()
+
 
 def retrieve_top_examples(
-    input: Union[list[str], list[list[str]]],
+    input: Union[list[str], list[int]],
     model: SentenceTransformer,
     model_name: str,
     n: int,
     resolved: bool,
     space: list[int] = [i for i in range(1, 11)],
     search_type: str = "all"
-):
+) -> SemanticSimilarity:
     '''
     Bestimmt für jedes der Inputs die n ähnlichsten Sätze aus dem
     Suchraum
@@ -102,8 +125,8 @@ def retrieve_top_examples(
     - input         
         - list[str]
             Liste der einzubettenden Beispielsätze
-        - list[list[str]]
-            Liste der einzubettenden Sätze als RG Adressen
+        - list[int]
+            Liste der einzubettenden IDs als RG Adressen
     - model:        SentenceTransformer
                     Das zu verwendende Embeddingmodell
     - model_name:    str
@@ -120,9 +143,14 @@ def retrieve_top_examples(
     - search_type   str
         - 'all': Es werden zusammengesetzte Header + Lemmas durchsucht
         - 'header': Es wird nur nach ähnlichen Headern gesucht
-        - 'lemma: Suche nach ähnlichen Lemmas 
+        - 'lemma: Suche nach ähnlichen Lemmas (Noch nicht verfügbar)
                     
 
     ### Rückgabe
     SemanticSimilarity Datenstruktur
     '''
+    embed_regest(space, model, model_name)
+    embed_entries(input, model)
+    
+
+embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
