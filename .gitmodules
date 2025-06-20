@@ -1,3 +1,6 @@
 [submodule "RG_data"]
 	path = RG_data
 	url = https://github.com/HisQu/RG_data
+[submodule "latin-bert"]
+	path = latin-bert
+	url = https://github.com/dbamman/latin-bert

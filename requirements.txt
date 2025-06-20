@@ -1,0 +1,5 @@
+sentence_transformers
+scikit-learn
+faiss-cpu
+numpy
+pandas

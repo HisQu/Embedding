@@ -20,3 +20,5 @@ __pycache__/
 *.iws
 .vs/
 .vscode/
+
+/RG_embedded
