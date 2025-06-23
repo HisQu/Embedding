@@ -8,12 +8,12 @@ It uses sentence_transformers, a python framework which provides pretrained embe
     py -m venv venv
     venv/Scripts/activate
 ```
-3. Installing numpy, scikit-learn and sentence_transformers
+2. Installing numpy, scikit-learn and sentence_transformers and other requirements
 ```bash
-    pip install numpy
-    pip install scikit-learn
-    pip install sentence_transformers
+    pip install -r requirements.txt
 ```
+
+Alternatively, you can use the setup_env.bat if you are on Windows.
 
 ## Submodule
 This repository uses the RG_data repository which transforms the raw data to json files
