@@ -40,13 +40,14 @@ erweitert.
 ## Prerequisites
 Es wird eine Python Installation benötigt.
 
+Windows:
 Klone das Repository auf dein lokales Gerät und führe die setup_env.bat
 Datei aus um eine virtuelle Umgebung zu erstellen und in dieser die
 benötigten Pakete zu installieren.
 Je nach Python Installation muss in der bat Datei eventuell 'py' durch
 'python' oder 'py3' ersetzt werden.
 
-Step by Step Erklärung:
+Alternative: 
 1. Clone this repository to your local device.  
    **Alternatively:** If you don't have Git installed, download the project as a .zip file and extract all data into a folder.
 3. [Create and activate a virtual environment](https://github.com/HisQu/.github-private/blob/Datenflix007-patch-1/coding-practices/pythonVenv.md) in your project folder.
