@@ -3,15 +3,14 @@ Dieses Modul stellt Embedding Operationen zur Verfügung
 '''
 
 import json
-from typing import Union
 import sys
 import os
 from sentence_transformers import SentenceTransformer
-from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import normalize
 import numpy as np
 import faiss
 from pathlib import Path
+import time
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
@@ -130,7 +129,7 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
                 vector = model.encode(rg_data[key]['header'][text])
                 vector = normalize(
                     np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
-                index.add_with_ids(vector, int(key + '000'))
+                index.add_with_ids(vector, int(key + '001'))
                 if 'subentries' in rg_data[key]:
                     key_subentries = list(rg_data[key]['subentries'])
                 else: key_subentries = []
@@ -154,75 +153,13 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
             print(index.index.__class__.__name__)
             print(index.__class__.__name__)
 
-            faiss.write_index(index, f'./RG_embedded/{model_name}_{res}')
+            faiss.write_index(index, str(index_path))
             print()
 
         else:
             print(f"File {i + 1}/{total_rg_files} (rg{n}.json): Already embedded. Skipping.")
 
     
-def embed_entries(input: list[str], model: SentenceTransformer, model_name: str, resolved: bool = True) -> faiss.IndexIDMap:
-    '''
-    Embedded die eingegebenen Sätze mithilfe des gegebenen Models
-    -> Soll zukünftig Faiss Vector Store zurückgeben
-    
-    ### Parameter
-    - input:    list[str]
-                Liste der einzubetenden Beispiele
-    - model:    str
-                Das zu verwendende Embedding Modell
-    
-    ### Rückgabe
-    list[RegestObject]
-    '''
-
-    if resolved is True:
-        res = 'resolved'
-    else: 
-        res = 'unresolved'
-
-    try:
-        int(input[0])
-        # rg_list = get_rg_list(input)
-        # embed_regest(rg_list, model, model_name, resolved)
-        # index = get_vectors_search_space(input, faiss.read_index(f'./RG_embedded/{model_name}_{res}'))
-
-    except ValueError:
-        d = len(model.encode('Ich bin ein Test'))
-        index = faiss.IndexIDMap(faiss.IndexFlatIP(d))
-        for i, sentence in enumerate(input):
-            vector = model.encode(sentence)
-            vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
-            index.add_with_ids(vector, i)
-
-    return index
-
-def get_vectors_search_space(space: list[str], index: faiss.IDSelectorArray):
-    '''
-    Nimmt eine Liste von Indize und einen Faiss Vector Store und
-    gibt einen Vector Store in dem nur die in space enthaltenen Indize
-    und zugehörigen Vektoren enthalten sind
-    '''
-    
-    # new_index = faiss.IndexIDMap(index.d)
-    
-    
-    # # new_index = faiss.IndexIDMap(faiss.IndexFlatIP(index.d))
-
-    # all_ids = faiss.vector_to_array(index.id_map).reshape(-1)
-    # id_pos = {id_: i for i, id_ in enumerate(all_ids)}
-    
-
-    # for i in all_ids:
-    #     for j in space:
-    #         if str(i)[:-3] == j:
-    #             pos = id_to_pos.get(j)
-    # #         if str(i)[:-3] == j:
-    # #             vector = index.reconstruct(id_pos[i])
-    # #             new_index.add_with_ids(vector, i)
-
-    # return new_index
-
 def retrieve_top_examples_list(
     input: list[str],
     model: SentenceTransformer,
@@ -358,37 +295,69 @@ def retrieve_top_examples(
 # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
 
 if __name__ == "__main__":
-    mpnet_model = SentenceTransformer("all-mpnet-base-v2")
-    multilingual_model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+    # Definition der Modelle, für die Embeddings erstellt werden sollen
+    models_to_process = [
+        {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
+        {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
+        {'id': 'T-Systems-on-site-services/GIST-large-de', 'name': 'gist-german-large'},
+        {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
+        {'id': 'Alchemister/bert-base-latin-cased', 'name': 'latin-bert-base'}
+    ]
 
-    # Erstelle die Indexe, falls sie nicht existieren
-    print("Überprüfe/Erstelle Index für all-mpnet-base-v2...")
-    embed_regest(range(1,11), mpnet_model, 'all-mpnet', True)
-    
-    print("\nÜberprüfe/Erstelle Index für paraphrase-multilingual-MiniLM-L12-v2...")
-    embed_regest(range(1,11), multilingual_model, 'paraphrase-multilingual', True)
+    # Überprüfen und Erstellen aller Indizes
+    print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
+    for model_info in models_to_process:
+        print(f"\n--- Verarbeite Modell: {model_info['name']} ---")
+        try:
+            model = SentenceTransformer(model_info['id'])
+            embed_regest(
+                rg_list=range(1, 11), 
+                model=model, 
+                model_name=model_info['name'], 
+                resolved=True
+            )
+        except Exception as e:
+            print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
 
-    # Definiere den Suchraum für die Beispiele
-    example_space = [str(i) for i in range(10100001, 10302298)]
 
-    print("\n--- Suche Top 10 für ID '10100001' mit mpnet ---")
-    results1 = retrieve_top_examples(
-        '10100001', 
-        mpnet_model, 
-        'all-mpnet', 
-        10, 
-        example_space, 
-        True
-    )
-    print(results1)
+    # Führe für jedes Modell die gleiche Suche durch und vergleiche die Performance
+    print("\n\n===== PHASE 2: VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
 
-    print("\n--- Suche Top 10 für ID '10100001' mit multilingual ---")
-    results2 = retrieve_top_examples(
-        '10100001', 
-        multilingual_model, 
-        'paraphrase-multilingual', 
-        10, 
-        example_space, 
-        True
-    )
-    print(results2)
+    VERGLEICHS_ID = '10100001'
+    ANZAHL_TREFFER = 10
+    VERGLEICHS_SUCHRAUM = [str(i) for i in range(10100001, 10302298)]
+
+    for model_info in models_to_process:
+        print(f"\n--- Starte Suche mit Modell: '{model_info['name']}' ---")
+        
+        try:
+            start_zeit = time.time()
+            
+            # Lade das Modell für die Suche
+            search_model = SentenceTransformer(model_info['id'])
+
+            # Führe die Suche aus
+            results = retrieve_top_examples(
+                input_id=VERGLEICHS_ID, 
+                model=search_model, 
+                model_name=model_info['name'], 
+                n=ANZAHL_TREFFER, 
+                space=VERGLEICHS_SUCHRAUM, 
+                resolved=True
+            )
+            
+            end_zeit = time.time()
+            dauer = end_zeit - start_zeit
+
+            print(f"Top {ANZAHL_TREFFER} ähnliche Regesten für ID '{VERGLEICHS_ID}':")
+            if results:
+                for lemma_id, score in results:
+                    # Der Score bei IndexFlatIP ist das innere Produkt, höhere Werte sind besser.
+                    print(f"  Lemma-ID: {lemma_id:<10} | Ähnlichkeit: {score:.4f}")
+            else:
+                print("  Keine Ergebnisse gefunden.")
+            
+            print(f"-> Suche & Modell-Laden dauerten: {dauer:.2f} Sekunden")
+
+        except Exception as e:
+            print(f"!! Fehler bei der Beispielsuche mit Modell {model_info['id']}: {e}")
