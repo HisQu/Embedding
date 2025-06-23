@@ -3,20 +3,37 @@ Dieses Modul stellt Embedding Operationen zur Verfügung
 '''
 
 import json
-import re
 from typing import Union
 import sys
-from embedding_classes import RegestObject, SemanticSimilarity
+import os
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import normalize
 import numpy as np
 import faiss
-import os
 
 def padding(i: int) -> str:
-    if i < 10: return str('0' + str(i))
+    '''
+    Macht aus einem ein- oder zweistelligen int einen zweistelligen
+    str
+    Bsp: padding(1) -> '01'
+    '''
+    if i < 10: 
+        return str('00' + str(i))
+    if i < 100:
+        return str('0' + str(i))
     return str(i)
+
+def get_rg_list(input: list[str]) -> list[int]:
+    '''
+    Nimmt eine Liste von Indize (str) und gibt die Liste der Regesten
+    in denen die Einträge stehen zurück (int)
+    '''
+    rg_list = []
+    for i in input:
+        if i[1:3] not in rg_list:
+            rg_list.append(int(i[1:3]))
+    return rg_list
 
 def embed_regest(rg_list: list[int], model: SentenceTransformer,
              model_name: str, resolved: bool = False):
@@ -58,10 +75,10 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
 
     if os.path.exists(f'./RG_embedded/{model_name}_{res}'):
         index = faiss.read_index(f'./RG_embedded/{model_name}_{res}')
-    else: 
+    else:
         d = len(model.encode('Ich bin ein Test'))
         index = faiss.IndexIDMap(faiss.IndexFlatIP(d))
-    
+
     all_ids = faiss.vector_to_array(index.id_map)
 
     if resolved is True:
@@ -71,9 +88,9 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
         first_file_path = f"./RG_data/rg_json/rg{rg_list[0]}.json"
         with open(first_file_path, 'r', encoding='utf-8') as f:
             sample_data = json.load(f)
-        
+
         first_entry_key = list(sample_data.keys())[0]
-        
+
         # Check if the 'resolved_text' key exists in the header
         if 'resolved_text' in sample_data[first_entry_key]['header']:
             needs_resolving = False
@@ -83,7 +100,7 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
         if needs_resolving:
             print("--> Executing: python ../RG_data/scripts/resolving_abbreviations_json.py")
             os.system('python ../RG_data/scripts/resolving_abbreviations_json.py')
-        
+
         text = 'resolved_text'
     else: 
         text = 'text'
@@ -99,19 +116,21 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
             rg_data = json.load(json_file)
 
         rg_keys = [key for key in rg_data.keys() if "_AM_" not in key]
-        if int(str(rg_keys[0]) + '00') not in all_ids:
+        if int(str(rg_keys[0]) + '000') not in all_ids:
             total_keys_in_file = len(rg_keys)
             for j, key in enumerate(rg_keys):
                 vector = model.encode(rg_data[key]['header'][text])
-                vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
-                index.add_with_ids(vector, int(key + '00'))
+                vector = normalize(
+                    np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+                index.add_with_ids(vector, int(key + '000'))
                 if 'subentries' in rg_data[key]:
                     key_subentries = list(rg_data[key]['subentries'])
                 else: key_subentries = []
                 for k, subentry in enumerate(key_subentries):
                     vector = model.encode(str(rg_data[key]['header'][text] + rg_data[key]["subentries"][subentry][text]))
 
-                    vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+                    vector = normalize(
+                        np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
                     index.add_with_ids(vector, int(key + padding(k)))
 
                 progress = (j + 1) / total_keys_in_file
@@ -123,14 +142,14 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
                 progress_text = f'File {i + 1}/{total_rg_files} (rg{n}.json): |{bar}| {progress:.1%} ({j + 1}/{total_keys_in_file} keys)'
                 print(progress_text, end='\r')
                 sys.stdout.flush()
-            
+
             faiss.write_index(index, f'./RG_embedded/{model_name}_{res}')
             print()
 
         else:
             print(f"File {i + 1}/{total_rg_files} (rg{n}.json): Already embedded. Skipping.")
 
-def embed_entries(input: Union[list[str], list[int]], model: SentenceTransformer) -> faiss.IndexIDMap:
+def embed_entries(input: list[str], model: SentenceTransformer, model_name: str, resolved: bool = True) -> faiss.IndexIDMap:
     '''
     Embedded die eingegebenen Sätze mithilfe des gegebenen Models
     -> Soll zukünftig Faiss Vector Store zurückgeben
@@ -144,36 +163,56 @@ def embed_entries(input: Union[list[str], list[int]], model: SentenceTransformer
     ### Rückgabe
     list[RegestObject]
     '''
-    d = len(model.encode('Ich bin ein Test'))
-    index = faiss.IndexIDMap(faiss.IndexFlatIP(d))
-    if type(input) == list[str]:
+
+    if resolved is True:
+        res = 'resolved'
+    else: 
+        res = 'unresolved'
+
+    try:
+        int(input[0])
+        # rg_list = get_rg_list(input)
+        # embed_regest(rg_list, model, model_name, resolved)
+        # index = get_vectors_search_space(input, faiss.read_index(f'./RG_embedded/{model_name}_{res}'))
+
+    except ValueError:
+        d = len(model.encode('Ich bin ein Test'))
+        index = faiss.IndexIDMap(faiss.IndexFlatIP(d))
         for i, sentence in enumerate(input):
             vector = model.encode(sentence)
             vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
             index.add_with_ids(vector, i)
-    else:
-        pass
 
     return index
 
-def get_vectors_search_space(space: list[int], index: faiss.IndexIDMap):
+def get_vectors_search_space(space: list[str], index: faiss.IDSelectorArray):
     '''
-    Gibt ein Faiss Objekt zurück, dass nur den gewünschten Suchraum enthält
+    Nimmt eine Liste von Indize und einen Faiss Vector Store und
+    gibt einen Vector Store in dem nur die in space enthaltenen Indize
+    und zugehörigen Vektoren enthalten sind
     '''
-    new_index = faiss.IndexIDMap(faiss.IndexFlatIP(index.d))
     
-    all_ids = faiss.vector_to_array(index.id_map)
+    # new_index = faiss.IndexIDMap(index.d)
     
-    for i in range(index.ntotal):
-        vector_id = all_ids[i]
-        if vector_id in space:
-            vector = index.reconstruct(i).reshape(1, -1)  # (1, d)
-            new_index.add_with_ids(vector, np.array([vector_id], dtype=np.int64))
     
-    return new_index
+    # # new_index = faiss.IndexIDMap(faiss.IndexFlatIP(index.d))
+
+    # all_ids = faiss.vector_to_array(index.id_map).reshape(-1)
+    # id_pos = {id_: i for i, id_ in enumerate(all_ids)}
+    
+
+    # for i in all_ids:
+    #     for j in space:
+    #         if str(i)[:-3] == j:
+    #             pos = id_to_pos.get(j)
+    # #         if str(i)[:-3] == j:
+    # #             vector = index.reconstruct(id_pos[i])
+    # #             new_index.add_with_ids(vector, i)
+
+    # return new_index
 
 def retrieve_top_examples_list(
-    input: Union[list[str], list[int]],
+    input: list[str],
     model: SentenceTransformer,
     model_name: str,
     n: int,
@@ -183,18 +222,19 @@ def retrieve_top_examples_list(
 ):
     top_examples = []
     for i in input:
-        top_examples.append(retrieve_top_examples(i, model, model_name, n, resolved, space, search_type))
+        top_examples.append(retrieve_top_examples(
+            i, model, model_name, n, space, resolved, search_type))
     return top_examples
 
 def retrieve_top_examples(
-    input: Union[str, int],
+    input: str,
     model: SentenceTransformer,
     model_name: str,
     n: int,
-    space: list[int],
+    space: list[str],
     resolved: bool = True,
     search_type: str = "all"
-) -> list[int]:
+) -> int:
     '''
     Bestimmt für jedes der Inputs die n ähnlichsten Sätze aus dem
     Suchraum
@@ -224,7 +264,7 @@ def retrieve_top_examples(
                     Regesten.
     - search_type   str
         - 'all': Es werden zusammengesetzte Header + Lemmas durchsucht
-        - 'header': Es wird nur nach ähnlichen Headern gesucht
+        - 'header': Es wird nur nach ähnlichen Headern gesucht (Noch nicht verfügbar)
         - 'lemma: Suche nach ähnlichen Lemmas (Noch nicht verfügbar)
                     
 
@@ -235,9 +275,12 @@ def retrieve_top_examples(
         res = 'resolved'
     else: res = 'unresolved'
 
+    if not os.path.exists(f'./RG_embedded/{model_name}_{res}'):
+        rg_list = get_rg_list(space)
+        embed_regest(rg_list, model, model_name, resolved)
+
     index_reg = faiss.read_index(f'./RG_embedded/{model_name}_{res}')
-    index_reg = get_vectors_search_space(space, index_reg)
-    index_input = embed_entries(input, model)
+    index_input = embed_entries([input], model, model_name, resolved)
     top_examples = index_reg.search(index_input, n)
     return top_examples[1]
 
@@ -246,6 +289,8 @@ def retrieve_top_examples(
 # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
 
 if __name__ == "__main__":
-    embed_regest([i for i in range(1, 11)], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', True)
-    embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
-    print(retrieve_top_examples(10100001, SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini', 10, [i for i in range(10300001, 10302298)], False))
+    embed_regest([3], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', False)
+    # embed_entries(["10302168"], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', False)
+    # embed_regest([i for i in range(1, 11)], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', True)
+    # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
+    # print(retrieve_top_examples(10100001, SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini', 10, [i for i in range(10300001, 10302298)], False))
