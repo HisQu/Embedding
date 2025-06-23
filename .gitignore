@@ -10,6 +10,7 @@ venv.bak/
 ### Python ###
 # Byte-compiled / optimized / DLL files
 __pycache__/
+./Scripts/__pycache__/
 *.py[cod]
 *$py.class
 

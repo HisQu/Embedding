@@ -77,7 +77,8 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
         index = faiss.read_index(f'./RG_embedded/{model_name}_{res}')
     else:
         d = len(model.encode('Ich bin ein Test'))
-        index = faiss.IndexIDMap(faiss.IndexFlatIP(d))
+        index = faiss.IndexFlatIP(d)
+        index = faiss.IndexIDMap(index)
 
     all_ids = faiss.vector_to_array(index.id_map)
 
@@ -142,6 +143,9 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
                 progress_text = f'File {i + 1}/{total_rg_files} (rg{n}.json): |{bar}| {progress:.1%} ({j + 1}/{total_keys_in_file} keys)'
                 print(progress_text, end='\r')
                 sys.stdout.flush()
+            print(type(index))
+            print(index.index.__class__.__name__)
+            print(index.__class__.__name__)
 
             faiss.write_index(index, f'./RG_embedded/{model_name}_{res}')
             print()
@@ -149,6 +153,32 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
         else:
             print(f"File {i + 1}/{total_rg_files} (rg{n}.json): Already embedded. Skipping.")
 
+def get_small_vector_store(id_list: Union[str, list[str]], path: str):
+    
+    if not os.path.exists(f'./RG_embedded/{path}'):
+        raise FileNotFoundError(f"Path './RG_embedded/{path}' does not exist.")
+    index = faiss.read_index(f'./RG_embedded/{path}')
+    
+    index = faiss.IndexFlatIP(index)
+    
+    new_index = faiss.IndexFlatIP(index.d)
+    new_index = faiss.IndexIDMap(new_index)
+    all_ids = faiss.vector_to_array(index.id_map).reshape(-1)
+
+    if type(id_list) == str:
+        id_list = [id_list]
+    
+    all_ids = faiss.vector_to_array(index.id_map).reshape(-1)
+    
+    for pos, id_val in enumerate(all_ids):
+        str_id = str(id_val)[:-3]
+        for j in id_list:
+            if str_id == j:
+                vector = index.reconstruct(pos).reshape(1, -1)
+                new_index.add_with_ids(vector, np.array([id_val], dtype=np.int64))
+    
+    return new_index
+    
 def embed_entries(input: list[str], model: SentenceTransformer, model_name: str, resolved: bool = True) -> faiss.IndexIDMap:
     '''
     Embedded die eingegebenen Sätze mithilfe des gegebenen Models
@@ -274,15 +304,17 @@ def retrieve_top_examples(
     if resolved is True:
         res = 'resolved'
     else: res = 'unresolved'
+    
+    path = f'{model_name}_{res}'
 
-    if not os.path.exists(f'./RG_embedded/{model_name}_{res}'):
+    if not os.path.exists(f'./RG_embedded/{path}'):
         rg_list = get_rg_list(space)
         embed_regest(rg_list, model, model_name, resolved)
-
-    index_reg = faiss.read_index(f'./RG_embedded/{model_name}_{res}')
-    index_input = embed_entries([input], model, model_name, resolved)
-    top_examples = index_reg.search(index_input, n)
-    return top_examples[1]
+    
+    index_input = get_small_vector_store(input, path)
+    index_space = get_small_vector_store(space, path)
+    top_examples = index_space.search(index_input, path)
+    return top_examples[:n]
 
 
 # sample usage
@@ -293,4 +325,4 @@ if __name__ == "__main__":
     # embed_entries(["10302168"], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', False)
     # embed_regest([i for i in range(1, 11)], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', True)
     # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
-    # print(retrieve_top_examples(10100001, SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini', 10, [i for i in range(10300001, 10302298)], False))
+    print(retrieve_top_examples('10100001', SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', 10, [f'{i}' for i in range(10300001, 10302298)], False))
