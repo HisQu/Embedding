@@ -52,8 +52,12 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
     if not os.path.exists('./RG_embedded'):
         os.makedirs('./RG_embedded')
 
-    if os.path.exists(f'./RG_embedded/{model_name}'):
-        index = faiss.read_index(f'./RG_embedded/{model_name}')
+    if resolved is True:
+        res = 'resolved'
+    else: res = 'unresolved'
+
+    if os.path.exists(f'./RG_embedded/{model_name}_{res}'):
+        index = faiss.read_index(f'./RG_embedded/{model_name}_{res}')
     else: 
         d = len(model.encode('Ich bin ein Test'))
         index = faiss.IndexIDMap(faiss.IndexFlatIP(d))
@@ -106,6 +110,7 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
                 else: key_subentries = []
                 for k, subentry in enumerate(key_subentries):
                     vector = model.encode(str(rg_data[key]['header'][text] + rg_data[key]["subentries"][subentry][text]))
+
                     vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
                     index.add_with_ids(vector, int(key + padding(k)))
 
@@ -119,14 +124,13 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
                 print(progress_text, end='\r')
                 sys.stdout.flush()
             
-            faiss.write_index(index, f'./RG_embedded/{model_name}')
+            faiss.write_index(index, f'./RG_embedded/{model_name}_{res}')
             print()
 
         else:
             print(f"File {i + 1}/{total_rg_files} (rg{n}.json): Already embedded. Skipping.")
 
-
-def embed_entries(input: Union[list[str], list[int]], model: str) -> list[RegestObject]:
+def embed_entries(input: Union[list[str], list[int]], model: SentenceTransformer) -> faiss.IndexIDMap:
     '''
     Embedded die eingegebenen Sätze mithilfe des gegebenen Models
     -> Soll zukünftig Faiss Vector Store zurückgeben
@@ -140,24 +144,57 @@ def embed_entries(input: Union[list[str], list[int]], model: str) -> list[Regest
     ### Rückgabe
     list[RegestObject]
     '''
-    examples = []
-    if type(input) == list[int]:
-        for i in input:
-            pass
-    else: 
-        for i, sent in enumerate(input):
-            examples += RegestObject()
+    d = len(model.encode('Ich bin ein Test'))
+    index = faiss.IndexIDMap(faiss.IndexFlatIP(d))
+    if type(input) == list[str]:
+        for i, sentence in enumerate(input):
+            vector = model.encode(sentence)
+            vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+            index.add_with_ids(vector, i)
+    else:
+        pass
 
+    return index
 
-def retrieve_top_examples(
+def get_vectors_search_space(space: list[int], index: faiss.IndexIDMap):
+    '''
+    Gibt ein Faiss Objekt zurück, dass nur den gewünschten Suchraum enthält
+    '''
+    new_index = faiss.IndexIDMap(faiss.IndexFlatIP(index.d))
+    
+    all_ids = faiss.vector_to_array(index.id_map)
+    
+    for i in range(index.ntotal):
+        vector_id = all_ids[i]
+        if vector_id in space:
+            vector = index.reconstruct(i).reshape(1, -1)  # (1, d)
+            new_index.add_with_ids(vector, np.array([vector_id], dtype=np.int64))
+    
+    return new_index
+
+def retrieve_top_examples_list(
     input: Union[list[str], list[int]],
     model: SentenceTransformer,
     model_name: str,
     n: int,
     resolved: bool,
-    space: list[int] = [i for i in range(1, 11)],
+    space: list[int],
     search_type: str = "all"
-) -> SemanticSimilarity:
+):
+    top_examples = []
+    for i in input:
+        top_examples.append(retrieve_top_examples(i, model, model_name, n, resolved, space, search_type))
+    return top_examples
+
+def retrieve_top_examples(
+    input: Union[str, int],
+    model: SentenceTransformer,
+    model_name: str,
+    n: int,
+    space: list[int],
+    resolved: bool = True,
+    search_type: str = "all"
+) -> list[int]:
     '''
     Bestimmt für jedes der Inputs die n ähnlichsten Sätze aus dem
     Suchraum
@@ -192,16 +229,23 @@ def retrieve_top_examples(
                     
 
     ### Rückgabe
-    SemanticSimilarity Datenstruktur
+    Ein int
     '''
-    embed_regest(space, model, model_name)
-    embed_entries(input, model)
+    if resolved is True:
+        res = 'resolved'
+    else: res = 'unresolved'
 
-    
-    
+    index_reg = faiss.read_index(f'./RG_embedded/{model_name}_{res}')
+    index_reg = get_vectors_search_space(space, index_reg)
+    index_input = embed_entries(input, model)
+    top_examples = index_reg.search(index_input, n)
+    return top_examples[1]
+
 
 # sample usage
 # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
 
 if __name__ == "__main__":
     embed_regest([i for i in range(1, 11)], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', True)
+    embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
+    print(retrieve_top_examples(10100001, SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini', 10, [i for i in range(10300001, 10302298)], False))
