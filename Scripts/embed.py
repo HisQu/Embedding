@@ -11,6 +11,12 @@ from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import normalize
 import numpy as np
 import faiss
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
+RG_JSON_DIR = PROJECT_ROOT / "RG_data" / "rg_json"
+SCRIPTS_DIR = PROJECT_ROOT / "RG_data" / "scripts"
 
 def padding(i: int) -> str:
     '''
@@ -66,15 +72,16 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
     Die von embed_rg() erstellten Dateien sollen nicht mit gepushed
     werden.
     '''
-    if not os.path.exists('./RG_embedded'):
-        os.makedirs('./RG_embedded')
+    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
 
     if resolved is True:
         res = 'resolved'
     else: res = 'unresolved'
 
-    if os.path.exists(f'./RG_embedded/{model_name}_{res}'):
-        index = faiss.read_index(f'./RG_embedded/{model_name}_{res}')
+    index_path = RG_EMBEDDED_DIR / f'{model_name}_{res}'
+
+    if index_path.exists():
+        index = faiss.read_index(str(index_path))
     else:
         d = len(model.encode('Ich bin ein Test'))
         index = faiss.IndexFlatIP(d)
@@ -86,7 +93,7 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
         needs_resolving = True
 
         # Check the first file in the list to see if resolving is already done
-        first_file_path = f"./RG_data/rg_json/rg{rg_list[0]}.json"
+        first_file_path = RG_JSON_DIR / f"rg{rg_list[0]}.json"
         with open(first_file_path, 'r', encoding='utf-8') as f:
             sample_data = json.load(f)
 
@@ -99,8 +106,9 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
             print("--> 'resolved_text' key not found. Running abbreviation resolving script.")
 
         if needs_resolving:
-            print("--> Executing: python ../RG_data/scripts/resolving_abbreviations_json.py")
-            os.system('python ../RG_data/scripts/resolving_abbreviations_json.py')
+            script_to_run = SCRIPTS_DIR / "resolving_abbreviations_json.py"
+            print(f"--> Executing: python {script_to_run}")
+            os.system(f'python "{script_to_run}"')
 
         text = 'resolved_text'
     else: 
@@ -111,9 +119,8 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
     print(f"Starting embedding for {total_rg_files} files.")
 
     for i, n in enumerate(rg_list):
-        with open("".join([
-            './RG_data/rg_json/rg', str(n), '.json']), 
-                  'r', encoding='utf-8') as json_file:
+        json_file_path = RG_JSON_DIR / f'rg{n}.json'
+        with open(json_file_path, 'r', encoding='utf-8') as json_file:
             rg_data = json.load(json_file)
 
         rg_keys = [key for key in rg_data.keys() if "_AM_" not in key]
@@ -153,31 +160,6 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
         else:
             print(f"File {i + 1}/{total_rg_files} (rg{n}.json): Already embedded. Skipping.")
 
-def get_small_vector_store(id_list: Union[str, list[str]], path: str):
-    
-    if not os.path.exists(f'./RG_embedded/{path}'):
-        raise FileNotFoundError(f"Path './RG_embedded/{path}' does not exist.")
-    index = faiss.read_index(f'./RG_embedded/{path}')
-    
-    index = faiss.IndexFlatIP(index)
-    
-    new_index = faiss.IndexFlatIP(index.d)
-    new_index = faiss.IndexIDMap(new_index)
-    all_ids = faiss.vector_to_array(index.id_map).reshape(-1)
-
-    if type(id_list) == str:
-        id_list = [id_list]
-    
-    all_ids = faiss.vector_to_array(index.id_map).reshape(-1)
-    
-    for pos, id_val in enumerate(all_ids):
-        str_id = str(id_val)[:-3]
-        for j in id_list:
-            if str_id == j:
-                vector = index.reconstruct(pos).reshape(1, -1)
-                new_index.add_with_ids(vector, np.array([id_val], dtype=np.int64))
-    
-    return new_index
     
 def embed_entries(input: list[str], model: SentenceTransformer, model_name: str, resolved: bool = True) -> faiss.IndexIDMap:
     '''
@@ -250,14 +232,30 @@ def retrieve_top_examples_list(
     space: list[int],
     search_type: str = "all"
 ):
+    '''
+    Wrapper-Funktion, die eine Liste von Inputs (IDs oder Sätze) verarbeitet,
+    indem sie für jeden Input `retrieve_top_examples` aufruft.
+    '''
     top_examples = []
     for i in input:
         top_examples.append(retrieve_top_examples(
             i, model, model_name, n, space, resolved, search_type))
     return top_examples
 
+
+def finde_sublemma_ids(lemma_id: str, all_index_ids: list[int]) -> list[int]:
+    """
+    Findet alle zugehörigen Sublemma-IDs für eine gegebene Lemma-ID.
+    Beispiel: Für '10800004' findet es [10800004001, 10800004002].
+    """
+    return [
+        stored_id for stored_id in all_index_ids
+        if str(stored_id).startswith(lemma_id)
+    ]
+
+
 def retrieve_top_examples(
-    input: str,
+    input_id: str,
     model: SentenceTransformer,
     model_name: str,
     n: int,
@@ -266,63 +264,131 @@ def retrieve_top_examples(
     search_type: str = "all"
 ) -> int:
     '''
-    Bestimmt für jedes der Inputs die n ähnlichsten Sätze aus dem
-    Suchraum
+    Bestimmt für einen einzelnen Input (ID oder Satz) die n ähnlichsten 
+    Einträge aus dem definierten Suchraum (`space`).
     
     Die Ähnlichkeiten der Treffer werden mithilfe cosine_similarity
     bestimmt und als Zahl zwischen 0 und 1 dargestellt.
     Je höher die Zahl, desto höher die Ähnlichkeit.
     
     ### Parameter
-    - input         
-        - list[str]
-            Liste der einzubettenden Beispielsätze
-        - list[int]
-            Liste der einzubettenden IDs als RG Adressen
+    - input_id:     str
+                    Ein einzelner String, der eine ID eines Regests (z.B. "10100001") ist.
+                    TODO: Erweitern auf Sätze
     - model:        SentenceTransformer
                     Das zu verwendende Embeddingmodell
-    - model_name:    str
+    - model_name:   str
                     Das zu verwendende Embedding Model.
     - n:            int
                     Anzahl der angezeigten Treffer
     - resolved:     bool
                     Falls True, wird die Version der Regesten mit
                     aufgelösten Abkürzungen verwendet
-    - space:        list[int]
+    - space:        list[str]
                     Liste der Nummern der Regesten die durchsucht werden
                     sollen. Umfasst, wenn nicht anders angegeben, alle
                     Regesten.
     - search_type   str
-        - 'all': Es werden zusammengesetzte Header + Lemmas durchsucht
+        - 'all': Es werden zusammengesetzte Header + Lemmas durchsucht (aktuell standard)
         - 'header': Es wird nur nach ähnlichen Headern gesucht (Noch nicht verfügbar)
         - 'lemma: Suche nach ähnlichen Lemmas (Noch nicht verfügbar)
                     
 
     ### Rückgabe
-    Ein int
+    - list
+        Eine Liste von Tupeln `(ID, Ähnlichkeit)` für die Top-n-Treffer.
     '''
-    if resolved is True:
-        res = 'resolved'
-    else: res = 'unresolved'
-    
-    path = f'{model_name}_{res}'
+    res = 'resolved' if resolved else 'unresolved'
+    path_str = f'{model_name}_{res}'
+    index_path = RG_EMBEDDED_DIR / path_str
 
-    if not os.path.exists(f'./RG_embedded/{path}'):
+    # Index laden oder erstellen
+    if not index_path.exists():
         rg_list = get_rg_list(space)
         embed_regest(rg_list, model, model_name, resolved)
+    index = faiss.read_index(str(index_path))
+
+    # Finde die Sublemmas unseres Abfrageregests und deren Positionen im Vector Store raus
+    # und hole die Vektoren für diese Sublemmata
+    all_ids_list = faiss.vector_to_array(index.id_map).tolist()
+    id_to_pos = {id_val: i for i, id_val in enumerate(all_ids_list)}
+    query_sublemma_ids = finde_sublemma_ids(input_id, all_ids_list)
     
-    index_input = get_small_vector_store(input, path)
-    index_space = get_small_vector_store(space, path)
-    top_examples = index_space.search(index_input, path)
-    return top_examples[:n]
+    positions = [id_to_pos[sid] for sid in query_sublemma_ids if sid in id_to_pos]
+    query_vectors = np.array([index.reconstruct(pos) for pos in positions])
+
+    # Definiere den Suchraum mit einem Selektor
+    space_prefixes = set(space)
+    subset_ids = [sid for sid in all_ids_list if str(sid)[:-3] in space_prefixes]
+    selector = faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
+    # Kleiner Puffer, weil wir evtl Lemmas doppelt finden, daher 5n
+    distances, ids = index.search(query_vectors, k=n*5, params={'sel': selector}) 
+
+    # Kombiniere, filtere und sortiere die Ergebnisse
+    kombinierte_ergebnisse = {}
+    query_ids_set = set(query_sublemma_ids)
+
+    for i in range(len(ids)):
+        for j, neighbor_id in enumerate(ids[i]):
+            if neighbor_id != -1 and neighbor_id not in query_ids_set:
+                score = distances[i][j]
+                kombinierte_ergebnisse[neighbor_id] = max(kombinierte_ergebnisse.get(neighbor_id, 0), score)
+    
+    found_sublemmas = sorted(kombinierte_ergebnisse.items(), key=lambda item: item[1], reverse=True)
+    
+    # Jetzt auf die eigentlichen Lemmas zurückführen und auf n begrenzen
+    # finale_lemma_treffer wird eine Liste von Tupeln (ID, Score)
+    finale_lemma_treffer = []
+    gesehene_lemmas = set()
+
+    for sublemma_id, score in found_sublemmas:
+        lemma_id_str = str(sublemma_id)[:-3]
+        
+        if lemma_id_str not in gesehene_lemmas:
+            finale_lemma_treffer.append((int(lemma_id_str), score))
+            gesehene_lemmas.add(lemma_id_str)
+        
+        if len(finale_lemma_treffer) == n:
+            break
+            
+    return finale_lemma_treffer
 
 
 # sample usage
 # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
 
 if __name__ == "__main__":
-    embed_regest([3], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', False)
-    # embed_entries(["10302168"], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', False)
-    # embed_regest([i for i in range(1, 11)], SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', True)
-    # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
-    print(retrieve_top_examples('10100001', SentenceTransformer("all-mpnet-base-v2"), 'all-mpnet', 10, [f'{i}' for i in range(10300001, 10302298)], False))
+    mpnet_model = SentenceTransformer("all-mpnet-base-v2")
+    multilingual_model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+
+    # Erstelle die Indexe, falls sie nicht existieren
+    print("Überprüfe/Erstelle Index für all-mpnet-base-v2...")
+    embed_regest(range(1,11), mpnet_model, 'all-mpnet', True)
+    
+    print("\nÜberprüfe/Erstelle Index für paraphrase-multilingual-MiniLM-L12-v2...")
+    embed_regest(range(1,11), multilingual_model, 'paraphrase-multilingual', True)
+
+    # Definiere den Suchraum für die Beispiele
+    example_space = [str(i) for i in range(10100001, 10302298)]
+
+    print("\n--- Suche Top 10 für ID '10100001' mit mpnet ---")
+    results1 = retrieve_top_examples(
+        '10100001', 
+        mpnet_model, 
+        'all-mpnet', 
+        10, 
+        example_space, 
+        True
+    )
+    print(results1)
+
+    print("\n--- Suche Top 10 für ID '10100001' mit multilingual ---")
+    results2 = retrieve_top_examples(
+        '10100001', 
+        multilingual_model, 
+        'paraphrase-multilingual', 
+        10, 
+        example_space, 
+        True
+    )
+    print(results2)
