@@ -256,7 +256,25 @@ def retrieve_top_examples(
     # und hole die Vektoren für diese Sublemmata
     all_ids_list = faiss.vector_to_array(index.id_map).tolist()
     id_to_pos = {id_val: i for i, id_val in enumerate(all_ids_list)}
+    
+    # 2. Sammle erweiterte Informationen zu unseren Anfrage-Sublemmata (inkl. Textlänge)
+    query_info = {}
+    json_path_rg = RG_JSON_DIR / f'rg{int(input_id[1:3])}.json' # Lade die relevante rgX.json
+    with open(json_path_rg, 'r', encoding='utf-8') as f:
+        rg_data = json.load(f)
+    
     query_sublemma_ids = finde_sublemma_ids(input_id, all_ids_list)
+    query_header_text = rg_data.get(input_id, {}).get('header', {}).get('text', '')
+
+    for sid in query_sublemma_ids:
+        pos = id_to_pos.get(sid)        
+        subentry_key = str(sid)[-3:].lstrip('0') # z.B. aus ...001 wird '1'
+        subentry_text = rg_data.get(input_id, {}).get('subentries', {}).get(subentry_key, {}).get('text', '')
+        full_text = query_header_text + subentry_text
+        query_info[sid] = {
+            'position': pos,
+            'laenge': len(full_text)
+        }
     
     positions = [id_to_pos[sid] for sid in query_sublemma_ids if sid in id_to_pos]
     inner_index = index.index
@@ -274,15 +292,33 @@ def retrieve_top_examples(
 
     # Kombiniere, filtere und sortiere die Ergebnisse
     kombinierte_ergebnisse = {}
-    query_ids_set = set(query_sublemma_ids)
+    query_ids_set = set(query_info.keys())
+    
+    # Ordne die Abfrage-IDs den Suchergebnissen zu
+    query_ids_in_search_order = list(query_info.keys())
 
-    for i in range(len(ids)):
+    for i in range(len(ids)): # i = Index des Anfrage-Sublemmas
+        query_id = query_ids_in_search_order[i]
+        query_laenge = query_info[query_id]['laenge']
+        # Gewichtungsfaktor: längere Texte haben mehr Gewicht. +1 um log(1)=0 zu vermeiden.
+        gewicht = 1 + math.log(query_laenge) if query_laenge > 0 else 1
+
         for j, neighbor_id in enumerate(ids[i]):
             if neighbor_id != -1 and neighbor_id not in query_ids_set:
-                score = distances[i][j]
-                kombinierte_ergebnisse[neighbor_id] = max(kombinierte_ergebnisse.get(neighbor_id, 0), score)
-    
-    found_sublemmas = sorted(kombinierte_ergebnisse.items(), key=lambda item: item[1], reverse=True)
+                faiss_score = distances[i][j]
+                gewichteter_score = faiss_score * gewicht
+                
+                # Behalte nur den höchsten gewichteten Score für jeden gefundenen Nachbarn
+                if gewichteter_score > kombinierte_ergebnisse.get(neighbor_id, (0,0))[0]:
+                    kombinierte_ergebnisse[neighbor_id] = (gewichteter_score, faiss_score)
+
+    # Sortiere nach dem neuen gewichteten Score
+    # Das Tupel ist (sublemma_id, (gewichteter_score, original_score))
+    found_sublemmas = sorted(
+        kombinierte_ergebnisse.items(), 
+        key=lambda item: item[1][0], 
+        reverse=True
+    )
     
     # Jetzt auf die eigentlichen Lemmas zurückführen und auf n begrenzen
     # finale_lemma_treffer wird eine Liste von Tupeln (ID, Score)
