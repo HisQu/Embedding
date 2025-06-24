@@ -374,10 +374,10 @@ if __name__ == "__main__":
     models_to_process = [
         {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
         {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
-        {'id': 'sentence-transformers/gbert-large-paraphrase-cosine', 'name': 'gbert-large-german'},
+        {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
         {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
-        {'id': 'dbmdz/bert-base-latin-cased', 'name': 'latin-bert-base'},
-        {'id': 'Praesidium/roberta-base-latin', 'name': 'latin-roberta-base'}
+        {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
+        {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'}
     ]
     # Überprüfen und Erstellen aller Indizes
     print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
