@@ -74,10 +74,8 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
     Regeste ein Dokument in './RG_embedded' erstellt, dass die
     einzelnen Einträge embedded enthält.
     Die Vektoren sind auf Länge 1 normalisiert
-    
-    ### Hinweis
-    Die von embed_rg() erstellten Dateien sollen nicht mit gepushed
-    werden.
+    Außerdem gibt es eine Konsolenausgabe, die den Fortschritt
+    des Embeddings anzeigt.
     '''
     RG_EMBEDDED_DIR.mkdir(exist_ok=True)
 
@@ -161,9 +159,6 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
                 progress_text = f'File {i + 1}/{total_rg_files} (rg{n}.json): |{bar}| {progress:.1%} ({j + 1}/{total_keys_in_file} keys)'
                 print(progress_text, end='\r')
                 sys.stdout.flush()
-            print(type(index))
-            print(index.index.__class__.__name__)
-            print(index.__class__.__name__)
 
             faiss.write_index(index, str(index_path))
             print()
