@@ -212,9 +212,10 @@ def retrieve_top_examples(
     Bestimmt für einen einzelnen Input (ID oder Satz) die n ähnlichsten 
     Einträge aus dem definierten Suchraum (`space`).
     
-    Die Ähnlichkeiten der Treffer werden mithilfe cosine_similarity
-    bestimmt und als Zahl zwischen 0 und 1 dargestellt.
-    Je höher die Zahl, desto höher die Ähnlichkeit.
+    Die Methode behandelt jeden Untereintrag (Sublemma) der Anfrage-ID als
+    eigenen Suchvektor. Die gefundenen Ergebnisse werden in einem mehrstufigen
+    Verfahren zusammengeführt, das sowohl die Relevanz der Treffer als auch
+    die Wichtigkeit und Vielfalt der anfragenden Untereinträge berücksichtigt.
     
     ### Parameter
     - input_id:     str
@@ -243,63 +244,126 @@ def retrieve_top_examples(
     - list
         Eine Liste von Tupeln `(ID, Ähnlichkeit)` für die Top-n-Treffer.
     '''
+    # Lädt die Vektor-Datenbank (Faiss-Index) für das ausgewählte Modell.
+    # Falls der Index nicht existiert, wird ein entsprechender Fehler geworfen.
     res = 'resolved' if resolved else 'unresolved'
     index_path = RG_EMBEDDED_DIR / f'{model_name}_{res}'
-
-    # Index laden oder erstellen
     if not index_path.exists():
-        rg_list = get_rg_list(space)
-        embed_regest(rg_list, model, model_name, resolved)
+        raise FileNotFoundError(
+            f"Index-Datei nicht gefunden unter: {index_path}\n"
+            f"Bitte erstellen Sie den Index zuerst, indem Sie die embed_regest() Funktion ausführen."
+        )
     index = faiss.read_index(str(index_path))
 
-    # Finde die Sublemmas unseres Abfrageregests und deren Positionen im Vector Store raus
-    # und hole die Vektoren für diese Sublemmata
+    # Baut ein Nachschlage Dictionary, um schnell von einer ID zu ihrer Position im Index zu kommen.
     all_ids_list = faiss.vector_to_array(index.id_map).tolist()
     id_to_pos = {id_val: i for i, id_val in enumerate(all_ids_list)}
-    query_sublemma_ids = finde_sublemma_ids(input_id, all_ids_list)
+
+    # Um die Wichtigkeit der Sublemmata zu bestimmen, laden wir ihre Textdaten.
+    rg_file_number = int(input_id[1:3]) # Extrahiert die Regest-Nummer (z.B. '1' aus '101...')
+    json_path_rg = RG_JSON_DIR / f'rg{rg_file_number}.json'
+    with open(json_path_rg, 'r', encoding='utf-8') as f:
+        rg_data = json.load(f)
     
-    positions = [id_to_pos[sid] for sid in query_sublemma_ids if sid in id_to_pos]
+    # Sammelt alle Sublemmata der angefragten Haupt-ID.
+    # Die Textlänge dient als Maß für die "Wichtigkeit" eines Sublemmas.
+    query_info_list = []
+    query_sublemma_ids = finde_sublemma_ids(input_id, all_ids_list)
+    query_header_text = rg_data.get(input_id, {}).get('header', {}).get('text', '')
+    for sid in query_sublemma_ids:
+        pos = id_to_pos.get(sid)
+        if pos is not None:
+            # Rekonstruiert den Schlüssel, um den Text des Sublemmas in der JSON zu finden.
+            subentry_key = str(sid)[-3:].lstrip('0') or '1'
+            subentry_text = rg_data.get(input_id, {}).get('subentries', {}).get(subentry_key, {}).get('text', '')
+            full_text = query_header_text + subentry_text
+            query_info_list.append({'id': sid, 'position': pos, 'laenge': len(full_text)})
+    
+    # Priorisiert die Sublemmata: Längere (informationsreichere) Texte gelten als wichtiger.
+    query_info_list.sort(key=lambda x: x['laenge'], reverse=True)
+    if not query_info_list: return []
+
+    # Holt die Vektor-Repräsentationen für unsere priorisierten Sublemmata.
+    positions = [info['position'] for info in query_info_list]
     inner_index = index.index
     query_vectors = np.array([inner_index.reconstruct(pos) for pos in positions])
-   
-    # Definiere den Suchraum mit einem Selektor
+    
+    # Schränkt den Suchraum ein: Wir durchsuchen nur die Regesten, deren Lemma-IDs im 'space'-Parameter definiert sind.
+    # Die Zeile `str(sid)[:-3]` wandelt dafür eine lange Sublemma-ID (z.B. 10100001001) in ihre kurze Lemma-ID ('10100001') um.
     space_prefixes = set(space)
     subset_ids = [sid for sid in all_ids_list if str(sid)[:-3] in space_prefixes]
     selector = faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
-    # Kleiner Puffer, weil wir evtl Lemmas doppelt finden, daher 5n
-    k_search = n * 5
+    
+    # Führt die Suche für alle unsere Sublemmata gleichzeitig aus (Batch-Suche).
+    # Wir holen uns einen großen Pool an Kandidaten (k_search), um genug Material für die anschließende Filterung zu haben.
+    k_search = n * 5 
     params = faiss.SearchParametersIVF()
     params.sel = selector
     distances, ids = index.search(query_vectors, k=k_search, params=params)
 
-    # Kombiniere, filtere und sortiere die Ergebnisse
-    kombinierte_ergebnisse = {}
-    query_ids_set = set(query_sublemma_ids)
-
-    for i in range(len(ids)):
+    # Die rohen Faiss-Ergebnisse werden nun für jeden unserer Sublemmata getrennt aufbereitet.
+    results_per_query = {info['id']: [] for info in query_info_list}
+    query_ids_set = {info['id'] for info in query_info_list}
+    for i, info in enumerate(query_info_list):
+        query_id = info['id']
         for j, neighbor_id in enumerate(ids[i]):
+            # Wir filtern Treffer heraus, die zu unserem eigenen Anfrage-Regest gehören.
             if neighbor_id != -1 and neighbor_id not in query_ids_set:
-                score = distances[i][j]
-                kombinierte_ergebnisse[neighbor_id] = max(kombinierte_ergebnisse.get(neighbor_id, 0), score)
-    
-    found_sublemmas = sorted(kombinierte_ergebnisse.items(), key=lambda item: item[1], reverse=True)
-    
-    # Jetzt auf die eigentlichen Lemmas zurückführen und auf n begrenzen
-    # finale_lemma_treffer wird eine Liste von Tupeln (ID, Score)
-    finale_lemma_treffer = []
-    gesehene_lemmas = set()
+                results_per_query[query_id].append({'id': neighbor_id, 'score': distances[i][j]})
 
-    for sublemma_id, score in found_sublemmas:
-        lemma_id_str = str(sublemma_id)[:-3]
+    ### Auswahl-Logik Stufe 1: Garantierte Repräsentation ("Ein-Schuss-Regel")
+    # Um Vielfalt zu sichern, erhält jeder unserer Sublemmata (der wichtigste zuerst)
+    # die Chance, seinen besten, noch nicht gewählten Treffer zur finalen Liste beizusteuern.
+    finale_ergebnisse_tuples = []
+    gesehene_lemmas = set()
+    verwendete_sublemma_treffer = set()
+    for query_info in query_info_list:
+        if len(finale_ergebnisse_tuples) >= n: break
+        if not results_per_query[query_info['id']]: continue
         
+        # Nimmt den besten Treffer dieses Sublemmatas.
+        top_treffer = results_per_query[query_info['id']][0]
+        verwendete_sublemma_treffer.add(top_treffer['id'])
+
+        # Wandelt die gefundene Sublemma-ID in die Lemma-ID um (z.B. ...001 -> ...).
+        lemma_id_str = str(top_treffer['id'])[:-3]
+        
+        # Stellt sicher, dass wir jedes gefundene Lemma nur einmal hinzufügen.
         if lemma_id_str not in gesehene_lemmas:
-            finale_lemma_treffer.append((int(lemma_id_str), score))
+            finale_ergebnisse_tuples.append((int(lemma_id_str), top_treffer['score']))
             gesehene_lemmas.add(lemma_id_str)
+
+    ### Auswahl-Logik Stufe 2: Proportionales Auffüllen der Restplätze
+    # Falls nach Stufe 1 noch Plätze frei sind, werden diese gewichtet aufgefüllt,
+    # um die wichtigsten Anfrage-Sublemmata stärker zu berücksichtigen.
+    if len(finale_ergebnisse_tuples) < n:
+        # Erstellt einen Pool aus allen verbleibenden Treffern aller Suchen.
+        kandidaten_pool = []
+        for query_info in query_info_list:
+            # Das Gewicht eines Treffers hängt von der Länge des Untereintrags ab, der ihn gefunden hat.
+            query_laenge_gewicht = query_info['laenge']
+            for treffer in results_per_query[query_info['id']][1:]:
+                if treffer['id'] not in verwendete_sublemma_treffer:
+                    # Der gewichtete Score kombiniert die ursprüngliche Ähnlichkeit mit der Wichtigkeit des "Finders".
+                    gewichteter_score = treffer['score'] * query_laenge_gewicht
+                    kandidaten_pool.append({
+                        'lemma_id_str': str(treffer['id'])[:-3],
+                        'original_score': treffer['score'],
+                        'gewichteter_score': gewichteter_score
+                    })
+                    verwendete_sublemma_treffer.add(treffer['id'])
         
-        if len(finale_lemma_treffer) == n:
-            break
-            
-    return finale_lemma_treffer
+        # Sortiert alle verbleibenden Kandidaten global nach ihrer gewichteten Relevanz.
+        kandidaten_pool.sort(key=lambda x: x['gewichteter_score'], reverse=True)
+
+        # Füllt die finale Ergebnisliste mit den besten Kandidaten aus dem gewichteten Pool auf.
+        for kandidat in kandidaten_pool:
+            if len(finale_ergebnisse_tuples) >= n: break
+            if kandidat['lemma_id_str'] not in gesehene_lemmas:
+                finale_ergebnisse_tuples.append((int(kandidat['lemma_id_str']), kandidat['original_score']))
+                gesehene_lemmas.add(kandidat['lemma_id_str'])
+
+    return finale_ergebnisse_tuples[:n]
 
 
 # sample usage
@@ -312,9 +376,9 @@ if __name__ == "__main__":
         {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
         {'id': 'sentence-transformers/gbert-large-paraphrase-cosine', 'name': 'gbert-large-german'},
         {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
-        {'id': 'Praesidium/roberta-base-latin', 'name': 'roberta-base-latin'}
-   ]
-    '''
+        {'id': 'dbmdz/bert-base-latin-cased', 'name': 'latin-bert-base'},
+        {'id': 'Praesidium/roberta-base-latin', 'name': 'latin-roberta-base'}
+    ]
     # Überprüfen und Erstellen aller Indizes
     print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
     for model_info in models_to_process:
@@ -329,7 +393,7 @@ if __name__ == "__main__":
             )
         except Exception as e:
             print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
-    '''
+    
 
     # Führe für jedes Modell die gleiche Suche durch und vergleiche die Performance
     print("\n\n===== PHASE 2: VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
