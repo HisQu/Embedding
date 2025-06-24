@@ -11,6 +11,7 @@ import numpy as np
 import faiss
 from pathlib import Path
 import time
+import math
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
@@ -39,6 +40,13 @@ def get_rg_list(input: list[str]) -> list[int]:
         if i[1:3] not in rg_list:
             rg_list.append(int(i[1:3]))
     return rg_list
+
+def get_index_name_from_id(model_id: str) -> str:
+    """
+    Wandelt eine HuggingFace-Modell-ID in einen sauberen Dateinamen um,
+    indem es Slashes durch Unterstriche ersetzt.
+    """
+    return model_id.replace("/", "_")
 
 def embed_regest(rg_list: list[int], model: SentenceTransformer,
              model_name: str, resolved: bool = False):
@@ -236,8 +244,7 @@ def retrieve_top_examples(
         Eine Liste von Tupeln `(ID, Ähnlichkeit)` für die Top-n-Treffer.
     '''
     res = 'resolved' if resolved else 'unresolved'
-    path_str = f'{model_name}_{res}'
-    index_path = RG_EMBEDDED_DIR / path_str
+    index_path = RG_EMBEDDED_DIR / f'{model_name}_{res}'
 
     # Index laden oder erstellen
     if not index_path.exists():
@@ -252,14 +259,18 @@ def retrieve_top_examples(
     query_sublemma_ids = finde_sublemma_ids(input_id, all_ids_list)
     
     positions = [id_to_pos[sid] for sid in query_sublemma_ids if sid in id_to_pos]
-    query_vectors = np.array([index.reconstruct(pos) for pos in positions])
-
+    inner_index = index.index
+    query_vectors = np.array([inner_index.reconstruct(pos) for pos in positions])
+   
     # Definiere den Suchraum mit einem Selektor
     space_prefixes = set(space)
     subset_ids = [sid for sid in all_ids_list if str(sid)[:-3] in space_prefixes]
     selector = faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
     # Kleiner Puffer, weil wir evtl Lemmas doppelt finden, daher 5n
-    distances, ids = index.search(query_vectors, k=n*5, params={'sel': selector}) 
+    k_search = n * 5
+    params = faiss.SearchParametersIVF()
+    params.sel = selector
+    distances, ids = index.search(query_vectors, k=k_search, params=params)
 
     # Kombiniere, filtere und sortiere die Ergebnisse
     kombinierte_ergebnisse = {}
@@ -299,11 +310,11 @@ if __name__ == "__main__":
     models_to_process = [
         {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
         {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
-        {'id': 'T-Systems-on-site-services/GIST-large-de', 'name': 'gist-german-large'},
+        {'id': 'sentence-transformers/gbert-large-paraphrase-cosine', 'name': 'gbert-large-german'},
         {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
-        {'id': 'Alchemister/bert-base-latin-cased', 'name': 'latin-bert-base'}
-    ]
-
+        {'id': 'Praesidium/roberta-base-latin', 'name': 'roberta-base-latin'}
+   ]
+    '''
     # Überprüfen und Erstellen aller Indizes
     print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
     for model_info in models_to_process:
@@ -318,7 +329,7 @@ if __name__ == "__main__":
             )
         except Exception as e:
             print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
-
+    '''
 
     # Führe für jedes Modell die gleiche Suche durch und vergleiche die Performance
     print("\n\n===== PHASE 2: VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
