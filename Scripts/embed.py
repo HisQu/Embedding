@@ -245,11 +245,14 @@ def retrieve_top_examples(
         Eine Liste von Tupeln `(ID, Ähnlichkeit)` für die Top-n-Treffer.
     '''
     # Lädt die Vektor-Datenbank (Faiss-Index) für das ausgewählte Modell.
-    # Falls der Index nicht existiert, wird er zuerst erstellt.
+    # Falls der Index nicht existiert, wird ein entsprechender Fehler geworfen.
     res = 'resolved' if resolved else 'unresolved'
     index_path = RG_EMBEDDED_DIR / f'{model_name}_{res}'
     if not index_path.exists():
-        embed_regest(get_rg_list(space), model, model_name, resolved)
+        raise FileNotFoundError(
+            f"Index-Datei nicht gefunden unter: {index_path}\n"
+            f"Bitte erstellen Sie den Index zuerst, indem Sie die embed_regest() Funktion ausführen."
+        )
     index = faiss.read_index(str(index_path))
 
     # Baut ein Nachschlage Dictionary, um schnell von einer ID zu ihrer Position im Index zu kommen.
@@ -373,9 +376,9 @@ if __name__ == "__main__":
         {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
         {'id': 'sentence-transformers/gbert-large-paraphrase-cosine', 'name': 'gbert-large-german'},
         {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
-        {'id': 'Praesidium/roberta-base-latin', 'name': 'roberta-base-latin'}
-   ]
-    '''
+        {'id': 'dbmdz/bert-base-latin-cased', 'name': 'latin-bert-base'},
+        {'id': 'Praesidium/roberta-base-latin', 'name': 'latin-roberta-base'}
+    ]
     # Überprüfen und Erstellen aller Indizes
     print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
     for model_info in models_to_process:
@@ -390,7 +393,7 @@ if __name__ == "__main__":
             )
         except Exception as e:
             print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
-    '''
+    
 
     # Führe für jedes Modell die gleiche Suche durch und vergleiche die Performance
     print("\n\n===== PHASE 2: VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
