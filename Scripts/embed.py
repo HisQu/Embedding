@@ -11,7 +11,6 @@ import numpy as np
 import faiss
 from pathlib import Path
 import time
-import math
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
