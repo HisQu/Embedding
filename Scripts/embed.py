@@ -134,19 +134,23 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
         if int(str(rg_keys[0]) + '000') not in all_ids:
             total_keys_in_file = len(rg_keys)
             for j, key in enumerate(rg_keys):
-                vector = model.encode(rg_data[key]['header'][text])
-                vector = normalize(
-                    np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
-                index.add_with_ids(vector, int(key + '001'))
+                # 1. Header mit ID ...000
+                header_vector = model.encode(rg_data[key]['header'][text])
+                header_vector = normalize(
+                    np.array(header_vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+                index.add_with_ids(header_vector, int(key + '000'))
+                # 2. Sublemmata ab ...001 -> siehe padding bei k + 1
                 if 'subentries' in rg_data[key]:
                     key_subentries = list(rg_data[key]['subentries'])
-                else: key_subentries = []
-                for k, subentry in enumerate(key_subentries):
-                    vector = model.encode(str(rg_data[key]['header'][text] + rg_data[key]["subentries"][subentry][text]))
+                    for k, subentry in enumerate(key_subentries):
+                        full_text = rg_data[key]['header'][text] + rg_data[key]["subentries"][subentry][text]
+                        vector = model.encode(str(full_text))
 
-                    vector = normalize(
-                        np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
-                    index.add_with_ids(vector, int(key + padding(k)))
+                        vector = normalize(
+                            np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+                        index.add_with_ids(vector, int(key + padding(k + 1)))                
+                else:
+                    key_subentries = []
 
                 progress = (j + 1) / total_keys_in_file
                 bar_length = 50
@@ -372,12 +376,12 @@ def retrieve_top_examples(
 if __name__ == "__main__":
     # Definition der Modelle, für die Embeddings erstellt werden sollen
     models_to_process = [
-        {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
-        {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
-        {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
-        {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
-        {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
-        {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'}
+        {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'}#,
+    #    {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
+    #    {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
+    #    {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
+    #    {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
+    #    {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'}
     ]
     # Überprüfen und Erstellen aller Indizes
     print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
