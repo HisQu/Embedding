@@ -96,14 +96,12 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
     if resolved is True:
         needs_resolving = True
 
-        # Check the first file in the list to see if resolving is already done
         first_file_path = RG_JSON_DIR / f"rg{rg_list[0]}.json"
         with open(first_file_path, 'r', encoding='utf-8') as f:
             sample_data = json.load(f)
 
         first_entry_key = list(sample_data.keys())[0]
 
-        # Check if the 'resolved_text' key exists in the header
         if 'resolved_text' in sample_data[first_entry_key]['header']:
             needs_resolving = False
         else:
@@ -118,7 +116,6 @@ def embed_regest(rg_list: list[int], model: SentenceTransformer,
     else: 
         text = 'text'
 
-    # Setup for chunking and progress bar
     total_rg_files = len(rg_list)
     print(f"Starting embedding for {total_rg_files} files.")
 
@@ -205,7 +202,7 @@ def retrieve_top_examples(
     space: list[str],
     resolved: bool = True,
     search_type: str = "all"
-) -> int:
+) -> list[tuple[int, float]]:
     '''
     Bestimmt für einen einzelnen Input (ID oder Satz) die n ähnlichsten 
     Einträge aus dem definierten Suchraum (`space`).
