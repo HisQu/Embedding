@@ -11,6 +11,9 @@ import numpy as np
 import faiss
 from pathlib import Path
 import time
+import warnings
+
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
@@ -169,9 +172,9 @@ def retrieve_top_examples_list(
     model_name: str,
     n: int,
     resolved: bool,
-    space: list[int],
+    space: list[str],
     search_type: str = "all"
-):
+) -> list[list[tuple[int, float]]]:
     '''
     Wrapper-Funktion, die eine Liste von Inputs (IDs oder Sätze) verarbeitet,
     indem sie für jeden Input `retrieve_top_examples` aufruft.
@@ -193,51 +196,33 @@ def finde_sublemma_ids(lemma_id: str, all_index_ids: list[int]) -> list[int]:
         if str(stored_id).startswith(lemma_id)
     ]
 
+def get_reduced_vectorstore(space: list[str], all_ids_list: list[float]):
+    '''
+    Schränkt den Suchraum ein: Wir durchsuchen nur die Regesten, 
+    deren Lemma-IDs im 'space'-Parameter definiert sind.
+    Die Zeile `str(sid)[:-3]` wandelt dafür eine lange Sublemma-ID
+    (z.B. 10100001001) in ihre kurze Lemma-ID ('10100001') um.
+    '''
+    if space == []:
+        subset_ids = [sid for sid in all_ids_list]
+    else:
+        space_prefixes = set(space)
+        subset_ids = [sid for sid in all_ids_list if str(sid)[:-3] in space_prefixes]
+    return faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
 
-def retrieve_top_examples(
+def rte_id(
     input_id: str,
     model: SentenceTransformer,
     model_name: str,
     n: int,
-    space: list[str],
+    space: list[str] = [],
     resolved: bool = True,
     search_type: str = "all"
 ) -> list[tuple[int, float]]:
     '''
-    Bestimmt für einen einzelnen Input (ID oder Satz) die n ähnlichsten 
+    Bestimmt für eine einzelne eingegebene Regest ID die n ähnlichsten 
     Einträge aus dem definierten Suchraum (`space`).
-    
-    Die Methode behandelt jeden Untereintrag (Sublemma) der Anfrage-ID als
-    eigenen Suchvektor. Die gefundenen Ergebnisse werden in einem mehrstufigen
-    Verfahren zusammengeführt, das sowohl die Relevanz der Treffer als auch
-    die Wichtigkeit und Vielfalt der anfragenden Untereinträge berücksichtigt.
-    
-    ### Parameter
-    - input_id:     str
-                    Ein einzelner String, der eine ID eines Regests (z.B. "10100001") ist.
-                    TODO: Erweitern auf Sätze
-    - model:        SentenceTransformer
-                    Das zu verwendende Embeddingmodell
-    - model_name:   str
-                    Das zu verwendende Embedding Model.
-    - n:            int
-                    Anzahl der angezeigten Treffer
-    - resolved:     bool
-                    Falls True, wird die Version der Regesten mit
-                    aufgelösten Abkürzungen verwendet
-    - space:        list[str]
-                    Liste der Nummern der Regesten die durchsucht werden
-                    sollen. Umfasst, wenn nicht anders angegeben, alle
-                    Regesten.
-    - search_type   str
-        - 'all': Es werden zusammengesetzte Header + Lemmas durchsucht (aktuell standard)
-        - 'header': Es wird nur nach ähnlichen Headern gesucht (Noch nicht verfügbar)
-        - 'lemma: Suche nach ähnlichen Lemmas (Noch nicht verfügbar)
-                    
-
-    ### Rückgabe
-    - list
-        Eine Liste von Tupeln `(ID, Ähnlichkeit)` für die Top-n-Treffer.
+    Rückgabe: Eine Liste von Tupeln `(ID, Ähnlichkeit)` für die Top-n-Treffer.
     '''
     # Lädt die Vektor-Datenbank (Faiss-Index) für das ausgewählte Modell.
     # Falls der Index nicht existiert, wird ein entsprechender Fehler geworfen.
@@ -282,12 +267,10 @@ def retrieve_top_examples(
     positions = [info['position'] for info in query_info_list]
     inner_index = index.index
     query_vectors = np.array([inner_index.reconstruct(pos) for pos in positions])
-    
+
     # Schränkt den Suchraum ein: Wir durchsuchen nur die Regesten, deren Lemma-IDs im 'space'-Parameter definiert sind.
     # Die Zeile `str(sid)[:-3]` wandelt dafür eine lange Sublemma-ID (z.B. 10100001001) in ihre kurze Lemma-ID ('10100001') um.
-    space_prefixes = set(space)
-    subset_ids = [sid for sid in all_ids_list if str(sid)[:-3] in space_prefixes]
-    selector = faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
+    selector = get_reduced_vectorstore(space, all_ids_list)
     
     # Führt die Suche für alle unsere Sublemmata gleichzeitig aus (Batch-Suche).
     # Wir holen uns einen großen Pool an Kandidaten (k_search), um genug Material für die anschließende Filterung zu haben.
@@ -360,6 +343,105 @@ def retrieve_top_examples(
 
     return finale_ergebnisse_tuples[:n]
 
+def rte_sentence(
+    input_sentence: str,
+    model: SentenceTransformer,
+    model_name: str,
+    n: int,
+    space: list[str] = [],
+    resolved: bool = True,
+    search_type: str = "all"
+) -> list[tuple[int, float]]:
+    '''
+    Bestimmt für einen einzelnen eingegebenen Satz die n ähnlichsten 
+    Einträge aus dem definierten Suchraum (`space`).
+    Rückgabe: Eine Liste von Tupeln `(ID, Ähnlichkeit)` für die Top-n-Treffer.
+    '''
+    # Lädt die Vektor-Datenbank (Faiss-Index) für das ausgewählte Modell.
+    # Falls der Index nicht existiert, wird ein entsprechender Fehler geworfen.
+    res = 'resolved' if resolved else 'unresolved'
+    index_path = RG_EMBEDDED_DIR / f'{model_name}_{res}'
+    if not index_path.exists():
+        raise FileNotFoundError(
+            f"Index-Datei nicht gefunden unter: {index_path}\n"
+            f"Bitte erstellen Sie den Index zuerst, indem Sie die embed_regest() Funktion ausführen."
+        )
+    index = faiss.read_index(str(index_path))
+
+    # Baut ein Nachschlage Dictionary, um schnell von einer ID zu ihrer Position im Index zu kommen.
+    all_ids_list = faiss.vector_to_array(index.id_map).tolist()
+    
+    # Encodiert input_sentence
+    vector = model.encode(input_sentence)
+    vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+
+    # Einschränkung des Suchraums
+    selector = get_reduced_vectorstore(space, all_ids_list)
+
+    params = faiss.SearchParametersIVF()
+    params.sel = selector
+    distances, ids = index.search(vector, k=n, params=params)
+    
+    # Ergebnisse bestimmen
+    finale_ergebnisse_tuples = []
+    for id_, dist in zip(ids[0], distances[0]):
+        if id_ != -1:
+            finale_ergebnisse_tuples.append((id_, dist))
+
+    finale_ergebnisse_tuples.sort(key=lambda x: x[1], reverse=True)
+    return finale_ergebnisse_tuples[:n]
+    
+
+def retrieve_top_examples(
+    input_id_or_sentence: str,
+    model: SentenceTransformer,
+    model_name: str,
+    n: int,
+    space: list[str] = [],
+    resolved: bool = True,
+    search_type: str = "all"
+) -> list[tuple[int, float]]:
+    '''
+    Bestimmt für einen einzelnen Input (ID oder Satz) die n ähnlichsten 
+    Einträge aus dem definierten Suchraum (`space`).
+    
+    Die Methode behandelt jeden Untereintrag (Sublemma) der Anfrage-ID als
+    eigenen Suchvektor. Die gefundenen Ergebnisse werden in einem mehrstufigen
+    Verfahren zusammengeführt, das sowohl die Relevanz der Treffer als auch
+    die Wichtigkeit und Vielfalt der anfragenden Untereinträge berücksichtigt.
+    
+    ### Parameter
+    - input_id_or_sentence:
+                    str
+                    Ein einzelner String, der eine ID eines Regests (z.B. "10100001") ist.
+    - model:        SentenceTransformer
+                    Das zu verwendende Embeddingmodell
+    - model_name:   str
+                    Das zu verwendende Embedding Model.
+    - n:            int
+                    Anzahl der angezeigten Treffer
+    - resolved:     bool
+                    Falls True, wird die Version der Regesten mit
+                    aufgelösten Abkürzungen verwendet
+    - space:        list[str]
+                    Liste der Nummern der Regesten die durchsucht werden
+                    sollen. Umfasst, wenn nicht anders angegeben, alle
+                    Regesten.
+    - search_type   str
+        - 'all': Es werden zusammengesetzte Header + Lemmas durchsucht (aktuell standard)
+        - 'header': Es wird nur nach ähnlichen Headern gesucht (Noch nicht verfügbar)
+        - 'lemma: Suche nach ähnlichen Lemmas (Noch nicht verfügbar)
+                    
+
+    ### Rückgabe
+    - list[tuple[int, float]]
+                    Eine Liste von Tupeln `(ID, Ähnlichkeit)` für die Top-n-Treffer.
+    '''
+    try:
+        int(input_id_or_sentence)
+        return rte_id(input_id_or_sentence, model, model_name, n, space, resolved, search_type)
+    except ValueError:
+        return rte_sentence(input_id_or_sentence, model, model_name, n, space, resolved, search_type)     
 
 # sample usage
 # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
@@ -375,28 +457,29 @@ if __name__ == "__main__":
         {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'},
         {'id': 'thenlper/gte-large', 'name': 'gte-large'}
     ]
-    # Überprüfen und Erstellen aller Indizes
-    print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
-    for model_info in models_to_process:
-        print(f"\n--- Verarbeite Modell: {model_info['name']} ---")
-        try:
-            model = SentenceTransformer(model_info['id'])
-            embed_regest(
-                rg_list=range(1, 11), 
-                model=model, 
-                model_name=model_info['name'], 
-                resolved=True
-            )
-        except Exception as e:
-            print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
+    # # Überprüfen und Erstellen aller Indizes
+    # print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
+    # for model_info in models_to_process:
+    #     print(f"\n--- Verarbeite Modell: {model_info['name']} ---")
+    #     try:
+    #         model = SentenceTransformer(model_info['id'])
+    #         embed_regest(
+    #             rg_list=range(1, 11), 
+    #             model=model, 
+    #             model_name=model_info['name'], 
+    #             resolved=True
+    #         )
+    #     except Exception as e:
+    #         print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
     
 
     # Führe für jedes Modell die gleiche Suche durch und vergleiche die Performance
     print("\n\n===== PHASE 2: VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
-
-    VERGLEICHS_ID = '10100001'
+    # VERGLEICHS_ID = '10700002'
+    VERGLEICHS_ID = 'Achacius Chandorffer (Condorffer)  presb. Frising. dioc. de prov. de par. eccl. in Landaw Patav. dioc. de iure patron. Ludovici ducis Bavarie exist. (23 22 m. arg.) vacat. p. resign. Joachimi Pluemel c. reserv. ann. pens. 40 fl. adc. libr. monete 29 30 oct. 1455 S 485 271vs., L 503 87vss.'
     ANZAHL_TREFFER = 10
-    VERGLEICHS_SUCHRAUM = [str(i) for i in range(10100001, 10302298)]
+    # VERGLEICHS_INPUT = [str(i) for i in range(10100001, 10102998)]
+    VERGLEICHS_INPUT = []
 
     for model_info in models_to_process:
         print(f"\n--- Starte Suche mit Modell: '{model_info['name']}' ---")
@@ -409,11 +492,11 @@ if __name__ == "__main__":
 
             # Führe die Suche aus
             results = retrieve_top_examples(
-                input_id=VERGLEICHS_ID, 
+                input_id_or_sentence=VERGLEICHS_ID, 
                 model=search_model, 
                 model_name=model_info['name'], 
                 n=ANZAHL_TREFFER, 
-                space=VERGLEICHS_SUCHRAUM, 
+                space=VERGLEICHS_INPUT, 
                 resolved=True
             )
             
