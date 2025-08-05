@@ -203,7 +203,7 @@ def get_reduced_vectorstore(space: list[str], all_ids_list: list[float]):
     Die Zeile `str(sid)[:-3]` wandelt dafür eine lange Sublemma-ID
     (z.B. 10100001001) in ihre kurze Lemma-ID ('10100001') um.
     '''
-    if space == []:
+    if space == None:
         subset_ids = [sid for sid in all_ids_list]
     else:
         space_prefixes = set(space)
@@ -215,7 +215,7 @@ def rte_id(
     model: SentenceTransformer,
     model_name: str,
     n: int,
-    space: list[str] = [],
+    space: list[str] = None,
     resolved: bool = True,
     search_type: str = "all"
 ) -> list[tuple[int, float]]:
@@ -348,7 +348,7 @@ def rte_sentence(
     model: SentenceTransformer,
     model_name: str,
     n: int,
-    space: list[str] = [],
+    space: list[str]|None = None,
     resolved: bool = True,
     search_type: str = "all"
 ) -> list[tuple[int, float]]:
