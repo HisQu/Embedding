@@ -6,14 +6,8 @@
   - [Prerequisites](#prerequisites)
   - [Functionalities](#functionalities)
     - [embed\_rg](#embed_rg)
-      - [Parameter](#parameter)
-      - [Rückgabe](#rückgabe)
-    - [embed\_sentences](#embed_sentences)
-      - [Parameter](#parameter-1)
-      - [Rückgabe](#rückgabe-1)
-    - [retrieve\_top\_examples](#retrieve_top_examples)
-      - [Parameter](#parameter-2)
-      - [Rückgabe](#rückgabe-2)
+    - [retrieve\_top\_similar\_ids](#retrieve_top_similar_ids)
+    - [retrieve\_top\_similar\_ids\_to\_sentence](#retrieve_top_similar_ids_to_sentence)
   - [Submodule](#submodule)
   - [Notes](#notes)
 
@@ -33,9 +27,7 @@ dargestellt.
 Bei einer Übereinstimmung von 100% (also 1) handelt es sich um zweimal
 den gleichen Satz.
 
-Die erstellten Embeddings werden als Dateien im Json Format 
-gespeichert. Hierfür werden Einträge aus dem RG_data Repository 
-erweitert.
+Die erstellten Embeddings werden als faiss Vector Stores gepeichert.
 
 ## Prerequisites
 Es wird eine Python Installation benötigt.
@@ -56,73 +48,37 @@ Alternative:
 
 ## Functionalities
 ### embed_rg
-Embedded die Regesten mit den Nummern in space mithilfe des
-eingegebenen Models. Das Ergebnis wird in './RG_embedded' 
-gespeichert. 
-    
-Falls Regesten bereits eingebettet wurden, wird das Embedding nicht
-erneut berechnet.
-    
-#### Parameter
-- space:    list[int]
-            Liste der Nummern der einzubetenden Regesten. Umfasst, 
-            wenn nicht anders angegeben alle Regesten
-- model:    str
-            Das zu verwendete Embedding Model.
-- resolved: bool
-            Falls True, wird die Version der Regesten mit
-            aufgelösten Abkürzungen verwendet
-    
-#### Rückgabe
-Es gibt keine Rückgabe aus der Funktion, aber es wird ein json Dok
-an der Stelle './RG_embedded' erstellt, dass die Regesten aus
-space enthält. Zu jedem Eintrag in einer Regeste wird ein Feld
-'embedding': [float, float, ...] hinzugefügt.
+embed_rg takes a list of rg volumes, embeds the individual entries
+using a given SentenceTransformer embedding model and saves them 
+in a FAISS vectorstore. 
+As this takes a while, the method examines whether the vectorstore
+for the spezific embedding model already exists and only embeds volumes
+which are not yet in the vectorstore.
 
-### embed_sentences
-Embedded die eingegebenen Sätze mithilfe des gegebenen Models
-    
-#### Parameter
-- input:    list[str]
-            Liste der einzubetenden Beispiele
-- model:    str
-            Das zu verwendende Embedding Modell
-    
-#### Rückgabe
-Ein Dictionary, dass die Beispiele mit den zugehörigen Embeddings
-enthält. Die Vektoren sind auf Länge 1 normalisiert
-0 <= i <= len(input)
-dict{
-	i: {
-	'text': input[i],
-  'embedding': [float, float, ...]
-	}
-}
+If resolved is set on True embed_rg will embed the regests with
+resolved abbreviations. In case this is needed the method will run the
+resolving_abbreviations script. 
 
-### retrieve_top_examples
-Bestimmt für jedes der Beispiele die n ähnlichsten Sätze aus dem
-Suchraum
-    
-Sollte der angegebene search space schon mit dem zugehörigen Modell
-embedded worden sein wird er nicht erneut eingebettet.
-Die eingebetteten Regesten werden in './RG_embedded' abgelegt
-    
-Die Ähnlichkeiten der Treffer werden mithilfe cosine_similarity
-bestimmt und als Zahl zwischen 0 und 1 dargestellt.
-Je höher die Zahl, desto höher die Ähnlichkeit.
-    
-#### Parameter
-- input     Liste der einzubetenden Beispiele
-- space:    Liste der Nummern der einzubetenden Regesten. Umfasst, 
-            wenn nicht anders angegeben alle Regesten
-- model:    Das zu verwendete Embedding Model.
-- n:        Anzahl der angezeigten Treffer
-- resolved: Falls True, wird die Version der Regesten mit
-            aufgelösten Abkürzungen verwendet
-    
-#### Rückgabe
-Pandas Datenstruktur in der die n wichtigsten Treffer jedes Satzes
-des Inputs stehen
+Example:
+```
+model = SentenceTransformer('all-mpnet-base-v2')
+# Embed rg1 and rg3 using the 'all-mpnet-base-v2' SentenceTransformer
+embed_regest([1, 3], model, 'all-mpnet', True)
+```
+
+### retrieve_top_similar_ids
+Retrieves the top-N most similar entries to a given sentence from the specified search space. This method treats each subentry (sublemma) of the inquiry ID as its own search vector.
+The found results are merged in a multi-stage procedure, that takes into account the relevance of a hit as well as the importance and diversity of the subentries. Longer subentries are treated with higher importance, as they are more likely to have more important information.
+
+Example:
+Searches the Top 3 most similar IDs in range(10100001, 10102998) to the input ID '10700002' using the vectorstore of the all-mpnet-base-v2 SentenceTransformer with resolved abbreviations.
+```
+retrieve_top_similar_ids('10700002', 'all-mpnet', 3, [str(i) for i in range(10100001, 10102998)], True)
+```
+
+### retrieve_top_similar_ids_to_sentence
+Retrieves the Top-N most similar entries to a given sentence from 
+the specified search space.
 
 ## Submodule
 This repository uses the RG_data repository which transforms the raw

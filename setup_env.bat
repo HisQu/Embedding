@@ -1,6 +1,6 @@
 @echo off
 python -m venv venv
-call .venv\Scripts\activate
+call venv\Scripts\activate
 echo Initialising submodules ...
 git submodule sync
 git submodule update --init
