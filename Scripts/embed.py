@@ -214,35 +214,104 @@ def index_search(n: int, query_vectors, selector, index):
     params.sel = selector
     return index.search(query_vectors, k=n, params=params)
 
+def process_results(query_info_list, ids, distances):
+    '''
+    Erstellt results_per_query
+    '''
+    results_per_query = {info['id']: [] for info in query_info_list}
+    query_ids_set = {info['id'] for info in query_info_list}
+    for i, info in enumerate(query_info_list):
+        query_id = info['id']
+        for j, neighbor_id in enumerate(ids[i]):
+            # Wir filtern Treffer heraus, die zu unserem eigenen Anfrage-Regest gehören.
+            if neighbor_id != -1 and neighbor_id not in query_ids_set:
+                results_per_query[query_id].append({'id': neighbor_id, 'score': distances[i][j]})
+    return results_per_query
+
+
+def update_tuple(
+    finale_ergebnisse_tuples: list[tuple[int, str, float]],
+    lemma_id_str: str,
+    sublemma_id_str: str,
+    score: float
+    ) -> list[tuple[int, str, float]]:
+    '''
+    Updates a tuple in case it is the new score is higher.
+    '''
+    neue_finale_ergebnisse_tuples: list[tuple[int, str, float]] = []
+    for tupl in finale_ergebnisse_tuples:
+        if tupl[0] == int(lemma_id_str) and tupl[2] < score:
+            neue_finale_ergebnisse_tuples.append((int(lemma_id_str), sublemma_id_str, score))
+        else:
+            neue_finale_ergebnisse_tuples.append(tupl)
+    return neue_finale_ergebnisse_tuples
+
+def update_kandidaten_pool(
+    kandidaten_pool: list[dict[str, str|float]],
+    treffer: dict[str, int | float],
+    query_laenge_gewicht: float
+) -> list[dict[str, str|float]]:
+    '''
+    Updates a candidate by increasing the weighed score and replacing
+    the original score in case it is lower than the hits score.
+    '''
+    neuer_kandidaten_pool: list[dict[str, str|float]] = []
+    for kandidat in kandidaten_pool:
+        if kandidat['lemma_id_str'] == str(treffer['id'])[:-3]:
+            if float(kandidat['original_score']) > treffer['score']:
+                sublemma_id_str = kandidat['sublemma_id_str']
+                original_score = kandidat['original_score']
+            else:
+                sublemma_id_str = str(treffer['id'])[-3:].lstrip('0')
+                if sublemma_id_str == "":
+                    sublemma_id_str = 'Header'
+                original_score = treffer['score']
+            gewichteter_score = float(kandidat['gewichteter_score']) + treffer['score'] * query_laenge_gewicht
+            neuer_kandidaten_pool.append({
+                'lemma_id_str': kandidat['lemma_id_str'],
+                'sublemma_id_str': sublemma_id_str,
+                'original_score': original_score,
+                'gewichteter_score': gewichteter_score
+            })
+        else:
+            neuer_kandidaten_pool.append(kandidat)
+    return neuer_kandidaten_pool
+
 def selection_logic(
     query_info_list: list[dict[str, int]],
     results_per_query: dict[int, list[dict[str, int|float]]],
     n: int
-    ) -> list[tuple[int, float]]:
+    ) -> list[tuple[int, str, float]]:
     '''
     Generates a list containing the top n hits of the sublemmata
     
-    ## Level 1 Guaranteed representation ('One Shot Rule'):
+    ### Level 1 Guaranteed representation ('One Shot Rule')
     Each sublemma, beginning with the first in the list gets the chance
     to contribute its best hit in case that it has not yet been
-    contributed. 
+    contributed. \n
     The similarity of a hit is updated in case there is a sublemma
     which also calls it as a best hit that has a greater similarity.
     Breaks in case the length of the generated list of hits is greater
     than n.
 
-    ## Level 2 Proportional filling of the remaining spaces
+    ### Level 2 Proportional filling of the remaining spaces
     If the length of the list generated in level 1 is smaller than n,
     the remaining spaces are filled up.
     
     Args:
         query_info_list (list[dict[str, int]]):
-        Contains the vector ID of the header and the sublemmas. 
+            Contains the vector ID of the header and each of the
+            sublemmas.\n
+            [{'id': \\<id_number>, 'laenge': <len(Header) + len(sublemma)>}]
+        results_per_query (dict[int, list[dict[str, int|float]]]):
+            List of dictionaries which contain a sublemma and its hits.
+            The list is ordered by len(sublemma).\n
+            {\\<sublemma_id>: [{'id': <match_id>, 'score': <match_score>}]}
     '''
     ### Auswahl-Logik Stufe 1: Garantierte Repräsentation ("Ein-Schuss-Regel")
     # Um Vielfalt zu sichern, erhält jeder unserer Sublemmata (der wichtigste zuerst)
     # die Chance, seinen besten, noch nicht gewählten Treffer zur finalen Liste beizusteuern.
-    finale_ergebnisse_tuples: list[tuple[int, float]] = []
+    finale_ergebnisse_tuples: list[tuple[int, str, float]] = []
     gesehene_lemmas = set()
     verwendete_sublemma_treffer = set()
     for query_info in query_info_list:
@@ -255,60 +324,54 @@ def selection_logic(
 
         # Wandelt die gefundene Sublemma-ID in die Lemma-ID um (z.B. ...001 -> ...).
         lemma_id_str = str(top_treffer['id'])[:-3]
-        
+        sublemma_id_str = str(top_treffer['id'])[-3:].lstrip('0')
+        if sublemma_id_str == "":
+            sublemma_id_str = 'Header'
 
         # Stellt sicher, dass wir jedes gefundene Lemma nur einmal hinzufügen.
         if lemma_id_str not in gesehene_lemmas:
             if len(finale_ergebnisse_tuples) < n:
-                finale_ergebnisse_tuples.append((int(lemma_id_str), top_treffer['score']))
+                finale_ergebnisse_tuples.append(
+                    (int(lemma_id_str), sublemma_id_str, top_treffer['score']))
                 gesehene_lemmas.add(lemma_id_str)
         else:
-            neue_finale_ergebnisse_tuples: list[tuple[int, float]] = []
-            for tupl in finale_ergebnisse_tuples:
-                if tupl[0] == int(lemma_id_str) and tupl[1] < top_treffer['score']:
-                    neue_finale_ergebnisse_tuples.append((int(lemma_id_str), top_treffer['score']))
-                else:
-                    neue_finale_ergebnisse_tuples.append(tupl)
-            finale_ergebnisse_tuples = neue_finale_ergebnisse_tuples
+            finale_ergebnisse_tuples = update_tuple(
+                finale_ergebnisse_tuples, lemma_id_str,sublemma_id_str, top_treffer['score'])
 
     ### Auswahl-Logik Stufe 2: Proportionales Auffüllen der Restplätze
     # Falls nach Stufe 1 noch Plätze frei sind, werden diese gewichtet aufgefüllt,
     # um die wichtigsten Anfrage-Sublemmata stärker zu berücksichtigen.
+    print(f'finale ergebnisse tupl  {finale_ergebnisse_tuples}\n\n selection logic lvl2 \n\n')
     if len(finale_ergebnisse_tuples) < n:
         # Erstellt einen Pool aus allen verbleibenden Treffern aller Suchen.
         kandidaten_pool: list[dict[str, str|float]] = []
+        kandidaten: list[str] = []
         for query_info in query_info_list:
             # Das Gewicht eines Treffers hängt von der Länge des Untereintrags ab, der ihn gefunden hat.
             query_laenge_gewicht = query_info['laenge']
             for treffer in results_per_query[query_info['id']][1:]:
-                if treffer['id'] not in verwendete_sublemma_treffer:
+                lemma_id_str = str(treffer['id'])[:-3]
+                sublemma_id_str = str(treffer['id'])[-3:].lstrip('0')
+                if sublemma_id_str == "":
+                    sublemma_id_str = 'Header'
+
+                if lemma_id_str in gesehene_lemmas:
+                    finale_ergebnisse_tuples = update_tuple(
+                        finale_ergebnisse_tuples,lemma_id_str,
+                        sublemma_id_str, top_treffer['score'])
+                elif lemma_id_str not in kandidaten:
                     # Der gewichtete Score kombiniert die ursprüngliche Ähnlichkeit mit der Wichtigkeit des "Finders".
                     gewichteter_score = treffer['score'] * query_laenge_gewicht
                     kandidaten_pool.append({
                         'lemma_id_str': str(treffer['id'])[:-3],
+                        'sublemma_id_str': str(treffer['id'])[-3:].lstrip('0'),
                         'original_score': treffer['score'],
                         'gewichteter_score': gewichteter_score
                     })
-                    verwendete_sublemma_treffer.add(treffer['id'])
+                    kandidaten += [lemma_id_str]
                 else:
-                    neuer_kandidaten_pool: list[dict[str, str|float]] = []
-                    for kandidat in kandidaten_pool:
-                        if kandidat['lemma_id_str'] == str(treffer['id'])[:-3]:
-                            original_score = max(kandidat['original_score'], treffer['score'])
-                            gewichteter_score = float(kandidat['gewichteter_score']) + treffer['score'] * query_laenge_gewicht
-                            neuer_kandidaten_pool.append({
-                                'lemma_id_str': kandidat['lemma_id_str'],
-                                'original_score': original_score,
-                                'gewichteter_score': gewichteter_score
-                            })
-                        else:
-                            neuer_kandidaten_pool.append({
-                                'lemma_id_str': str(treffer['id'])[:-3],
-                                'original_score': treffer['score'],
-                                'gewichteter_score': gewichteter_score
-                            })
-                    kandidaten_pool = neuer_kandidaten_pool
-                            
+                    kandidaten_pool = update_kandidaten_pool(
+                        kandidaten_pool, treffer, query_laenge_gewicht)
 
         # Sortiert alle verbleibenden Kandidaten global nach ihrer gewichteten Relevanz.
         kandidaten_pool.sort(key=lambda x: x['gewichteter_score'], reverse=True)
@@ -318,9 +381,9 @@ def selection_logic(
             if len(finale_ergebnisse_tuples) >= n:
                 break
             if kandidat['lemma_id_str'] not in gesehene_lemmas:
-                finale_ergebnisse_tuples.append((int(kandidat['lemma_id_str']), float(kandidat['original_score'])))
+                finale_ergebnisse_tuples.append((int(kandidat['lemma_id_str']), str(kandidat['sublemma_id_str']), float(kandidat['original_score'])))
                 gesehene_lemmas.add(kandidat['lemma_id_str'])
-    finale_ergebnisse_tuples.sort(key=lambda x: x[1], reverse=True)
+    finale_ergebnisse_tuples.sort(key=lambda x: x[2], reverse=True)
     return finale_ergebnisse_tuples
 
 def retrieve_top_similar_ids(
@@ -330,7 +393,7 @@ def retrieve_top_similar_ids(
     space: list[str]|None = None,
     resolved: bool = True,
     search_type: str = "all"
-) -> list[tuple[int, float]]:
+) -> list[tuple[int, str, float]]:
     '''
     Retrieves the top-N most similar entries to a given sentence from
     the specified search space.
@@ -414,15 +477,7 @@ def retrieve_top_similar_ids(
     distances, ids = index_search(k_search, query_vectors, selector, index)
 
     # Die rohen Faiss-Ergebnisse werden nun für jeden unserer Sublemmata getrennt aufbereitet.
-    results_per_query = {info['id']: [] for info in query_info_list}
-    query_ids_set = {info['id'] for info in query_info_list}
-    for i, info in enumerate(query_info_list):
-        query_id = info['id']
-        for j, neighbor_id in enumerate(ids[i]):
-            # Wir filtern Treffer heraus, die zu unserem eigenen Anfrage-Regest gehören.
-            if neighbor_id != -1 and neighbor_id not in query_ids_set:
-                results_per_query[query_id].append({'id': neighbor_id, 'score': distances[i][j]})
-
+    results_per_query = process_results(query_info_list, ids, distances)
     finale_ergebnisse_tuples = selection_logic(query_info_list, results_per_query, n)
 
     return finale_ergebnisse_tuples[:n]
@@ -434,7 +489,7 @@ def retrieve_top_similar_ids_list(
     resolved: bool,
     space: list[str],
     search_type: str = "all"
-) -> list[list[tuple[int, float]]]:
+) -> list[list[tuple[int, str, float]]]:
     '''
     Wrapper-Funktion, die eine Liste von Inputs (IDs oder Sätze) verarbeitet,
     indem sie für jeden Input `retrieve_top_examples` aufruft.
@@ -452,7 +507,7 @@ def retrieve_top_similar_ids_to_sentence(
     n: int,
     space: list[str]|None = None,
     resolved: bool = True
-) -> list[tuple[int, float]]:
+) -> list[tuple[int, str, float]]:
     """
     Retrieve the top-N most similar entries to a given sentence from
     the specified search space.
@@ -490,15 +545,14 @@ def retrieve_top_similar_ids_to_sentence(
     # Einschränkung des Suchraums
     selector = get_reduced_vectorstore(space, all_ids_list)
 
-    distances, ids = index_search(n, vector, selector, index)
-
-    # Ergebnisse bestimmen
-    finale_ergebnisse_tuples: list[tuple[int, float]] = []
-    for id_, dist in zip(ids[0], distances[0]):
-        if id_ != -1:
-            finale_ergebnisse_tuples.append((id_, dist))
-
-    finale_ergebnisse_tuples.sort(key=lambda x: x[1], reverse=True)
+    k_search = 5 * n
+    distances, ids = index_search(k_search, vector, selector, index)
+    
+    query_info_list = [{'id': 1, 'laenge': len(input_sentence)}]
+    
+    results_per_query = process_results(query_info_list, ids, distances)
+    
+    finale_ergebnisse_tuples = selection_logic(query_info_list, results_per_query, n)
     return finale_ergebnisse_tuples[:n]
 
 def retrieve_top_similar_ids_to_sentence_list(
@@ -553,8 +607,9 @@ if __name__ == "__main__":
     # Führe für jedes Modell die gleiche Suche durch und vergleiche die Performance
     print("\n\n===== PHASE 2: VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
     VERGLEICHS_ID = '10300003'
-    VERGLEICHS_SENTENCE = 'Albertns el. Ratisbon. oblig. p.  Johannis Walecz, can. ecclesia Ratisbon., super com. et 5 minuta servitia  cum prorog. terminus solut. ad 1 annus propter incertitudinem taxe 14 dec. 1409 O 56 64v.'
-    ANZAHL_TREFFER = 5
+    # VERGLEICHS_SENTENCE = 'Albertns el. Ratisbon. oblig. p.  Johannis Walecz, can. ecclesia Ratisbon., super com. et 5 minuta servitia  cum prorog. terminus solut. ad 1 annus propter incertitudinem taxe 14 dec. 1409 O 56 64v.'
+    VERGLEICHS_SENTENCE = 'Adulphus (Adolfus) episcopus Spiren. facultas conferendi hac vice persone idonee decanatum ecclesia Magunt. vac.  per mortis Henrici Beyer 16 september 79, procedendi et inquirendi contra adherens; adherentes Barth., eosdem beneficiis privandi necnon aliis eadem benef. conferendi 18 september 1379 A 219 341-343 215 134 204.'
+    ANZAHL_TREFFER = 100
     VERGLEICHS_INPUT = [str(i) for i in range(10100001, 10102998)]
 
     for model_info in models_to_process:
@@ -588,12 +643,12 @@ if __name__ == "__main__":
             dauer = end_zeit - start_zeit
 
             print(f"Top {ANZAHL_TREFFER} ähnliche Regesten für ID '{VERGLEICHS_ID}':")
-            if results:
-                for lemma_id, score in results:
-                    # Der Score bei IndexFlatIP ist das innere Produkt, höhere Werte sind besser.
-                    print(f"  Lemma-ID: {lemma_id:<10} | Ähnlichkeit: {score:.4f}")
-            else:
-                print("  Keine Ergebnisse gefunden.")
+            # if results:
+            #     for lemma_id, sublemma_number, score in results:
+            #         # Der Score bei IndexFlatIP ist das innere Produkt, höhere Werte sind besser.
+            #         print(f"  Lemma-ID: {lemma_id:<10} | Wichtiges Sublemma: {sublemma_number} | Ähnlichkeit: {score:.4f}")
+            # else:
+            #     print("  Keine Ergebnisse gefunden.")
 
             print(f"-> Suche & Modell-Laden dauerten: {dauer:.2f} Sekunden")
 
