@@ -337,6 +337,10 @@ def selection_logic(
     finale_ergebnisse_tuples: list[tuple[int, str, float]] = []
     gesehene_lemmas = set()
     verwendete_sublemma_treffer = set()
+    
+    # Priorisiert die Sublemmata: Längere (informationsreichere) Texte gelten als wichtiger.
+    query_info_list.sort(key=lambda x: x['laenge'], reverse=True)
+
     for query_info in query_info_list:
         if not results_per_query[query_info['id']]:
             continue
@@ -480,8 +484,6 @@ def retrieve_top_similar_ids(
                 full_text = query_header_text + subentry_text
             query_info_list.append({'id': sid, 'position': pos, 'laenge': len(full_text)})
 
-    # Priorisiert die Sublemmata: Längere (informationsreichere) Texte gelten als wichtiger.
-    query_info_list.sort(key=lambda x: x['laenge'], reverse=True)
     if not query_info_list: 
         return []
 
