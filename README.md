@@ -8,43 +8,43 @@
     - [embed\_rg](#embed_rg)
     - [retrieve\_top\_similar\_ids](#retrieve_top_similar_ids)
     - [retrieve\_top\_similar\_ids\_to\_sentence](#retrieve_top_similar_ids_to_sentence)
+    - [selection\_logic](#selection_logic)
   - [Submodule](#submodule)
   - [Notes](#notes)
 
 ## About
-In diesem Repository werden die Einträge aus dem Repertorium Germanicum
-embedded. Dies kann dazu genutzt werden um nach Einträgen mit hoher
-semantischer Ähnlichkeit zu suchen. 
+This repository provides embeddings for the Repertorium Germanicum.
+These embeddings may be used to find entries with a high semantic
+similarity. 
 
-Beispiel: Semantische Ähnlichkeit
-Satz 1: 'Ich gehe bei gutem Wetter gerne spazieren.'
-Satz 2: 'Bald sind meine Tomaten reif.'
-Satz 3: 'Wenn die Sonne scheint bin ich gerne draußen.'
--> Satz 1 und 3 haben eine höhere semantische Übereinstimmung
+Example: Semantic similarity
+Sentence 1: 'I like to take a walk outside, when the wheather is
+great.'
+Sentence 2: 'My computer does not work at the moment.'
+Sentence 3: 'If the sun shone, I would be outside.'
+-> Sentence 1 und 3 have a higher semantic similarity.
 
-Die semantische Ähnlichkeit wird in der Regel als Zahl zwischen 0 und 1
-dargestellt.
-Bei einer Übereinstimmung von 100% (also 1) handelt es sich um zweimal
-den gleichen Satz.
+Semantic similarity is usually represented as a number between 0
+and 1. A similarity of 100% (that is 1) between two sentences means, that the sentences are similar.
 
-Die erstellten Embeddings werden als faiss Vector Stores gepeichert.
+Embeddings are stored as a faiss Vvector store.
 
 ## Prerequisites
-Es wird eine Python Installation benötigt.
+A python installation is needed.
 
-Windows:
-Klone das Repository auf dein lokales Gerät und führe die setup_env.bat
-Datei aus um eine virtuelle Umgebung zu erstellen und in dieser die
-benötigten Pakete zu installieren.
-Je nach Python Installation muss in der bat Datei eventuell 'py' durch
-'python' oder 'py3' ersetzt werden.
+On windows:
+Clone the reopository on your local device and execute the
+setup_env.bat file to create a virtual environment containing the required packages.
+Depending on your python installation you may need to change
+'python' to 'py' in the .bat file. Aa long term solution would be to
+install an alias on your device which recognizes python as py.
 
 Alternative: 
 1. Clone this repository to your local device.  
    **Alternatively:** If you don't have Git installed, download the project as a .zip file and extract all data into a folder.
-3. [Create and activate a virtual environment](https://github.com/HisQu/.github-private/blob/Datenflix007-patch-1/coding-practices/pythonVenv.md) in your project folder.
-4. [Initialize your submodules](https://github.com/HisQu/.github-private/tree/Datenflix007-patch-1/git-guide#2-submodules)
-5. [Install all required python packages](https://github.com/HisQu/.github-private/blob/Datenflix007-patch-1/coding-practices/pythonRequiermentsText.md) using `pip install -r requirements.txt` in your source path.
+2. [Create and activate a virtual environment](https://github.com/HisQu/.github-private/blob/Datenflix007-patch-1/coding-practices/pythonVenv.md) in your project folder.
+3. [Initialize your submodules](https://github.com/HisQu/.github-private/tree/Datenflix007-patch-1/git-guide#2-submodules)
+4. [Install all required python packages](https://github.com/HisQu/.github-private/blob/Datenflix007-patch-1/coding-practices/pythonRequiermentsText.md) using `pip install -r requirements.txt` in your source path.
 
 ## Functionalities
 ### embed_rg
@@ -65,7 +65,6 @@ model = SentenceTransformer('all-mpnet-base-v2')
 # Embed rg1 and rg3 using the 'all-mpnet-base-v2' SentenceTransformer
 embed_regest([1, 3], model, 'all-mpnet', True)
 ```
-
 ### retrieve_top_similar_ids
 Retrieves the top-N most similar entries to a given sentence from the specified search space. This method treats each subentry (sublemma) of the inquiry ID as its own search vector.
 The found results are merged in a multi-stage procedure, that takes into account the relevance of a hit as well as the importance and diversity of the subentries. Longer subentries are treated with higher importance, as they are more likely to have more important information.
@@ -75,11 +74,36 @@ Searches the Top 3 most similar IDs in range(10100001, 10102998) to the input ID
 ```
 retrieve_top_similar_ids('10700002', 'all-mpnet', 3, [str(i) for i in range(10100001, 10102998)], True)
 ```
-
+The top hits are selected via [selection_logic()](#selection_logic)
+Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity) 
 ### retrieve_top_similar_ids_to_sentence
 Retrieves the Top-N most similar entries to a given sentence from 
 the specified search space.
+The top hits are selected via [selection_logic()](#selection_logic)
+Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity) 
+### selection_logic
+selection_logic() generates a list containing the top n similarity
+hits for a set of queries and their adjacent top hits in a two step
+selection procedure.
+As longer sublemmas thend to hold more (important) information, we weigh their importance by their length.
 
+Level 1:
+Each sublemma, beginning with the first in the list gets the chance
+to contribute its best hit in case that it has not yet been
+contributed.
+The similarity of a hit is updated in case there is a sublemma
+which also calls it as a best hit that has a greater similarity.
+Breaks in case the length of the generated list of hits is greater
+than n.
+
+Level 2:
+If the length of the list generated in level 1 is smaller than n,
+a list of candidates containing all remaining hit lemmas is created.
+Each lemma gets a weighed score which is the sum of
+len(sublemma) * similarity_score for each sublemma which has the
+lemma as a result. 
+The candidates with the heighest scores fill up the remaining
+spots in the return list.
 ## Submodule
 This repository uses the RG_data repository which transforms the raw
 data to json files

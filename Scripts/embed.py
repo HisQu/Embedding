@@ -1,5 +1,5 @@
 '''
-Dieses Modul stellt Embedding Operationen zur Verfügung 
+This module provides embedding operations
 '''
 
 import json
@@ -90,9 +90,10 @@ def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
         index = faiss.IndexFlatIP(d)
         index = faiss.IndexIDMap(index)
 
+    # all_ids contains all vector manually given ids in the index
     all_ids = faiss.vector_to_array(index.id_map)
-    
-    if rg_list == None:
+
+    if rg_list is None:
         rg_list = [i for i in range(1, 11)]
 
     if resolved is True:
@@ -104,18 +105,21 @@ def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
 
         first_entry_key = list(sample_data.keys())[0]
 
+        # Checks whether the abbreviations in the rg volume have been resolved
         if 'resolved_text' in sample_data[first_entry_key]['header']:
             needs_resolving = False
         else:
             print("--> 'resolved_text' key not found. Running abbreviation resolving script.")
 
+        # Runs resolving_abbreviations script in RG_Data submodule in case the
+        # abbreviations have not been resolved
         if needs_resolving:
             script_to_run = SCRIPTS_DIR / "resolving_abbreviations_json.py"
             print(f"--> Executing: python {script_to_run}")
             os.system(f'python "{script_to_run}"')
 
         text = 'resolved_text'
-    else: 
+    else:
         text = 'text'
 
     total_rg_files = len(rg_list)
@@ -126,6 +130,7 @@ def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
         with open(json_file_path, 'r', encoding='utf-8') as json_file:
             rg_data = json.load(json_file)
 
+        # Ignore faulty rg_ids
         rg_keys = [key for key in rg_data.keys() if "_AM_" not in key]
         if int(str(rg_keys[0]) + '000') not in all_ids:
             total_keys_in_file = len(rg_keys)
@@ -174,10 +179,10 @@ def finde_sublemma_ids(lemma_id: str, all_index_ids: list[int]) -> list[int]:
         if str(stored_id).startswith(lemma_id)
     ]
 
-def get_reduced_vectorstore(space: list[str]|None, all_ids_list: list[float]):
+def get_vectorstore_selector(space: list[str]|None, all_ids_list: list[float]):
     '''
-    Schränkt den Suchraum ein: Wir durchsuchen nur die Regesten, 
-    deren Lemma-IDs im 'space'-Parameter definiert sind.
+    Schränkt den Suchraum ein: Wir wollen nur die Regesten, 
+    deren Lemma-IDs im 'space'-Parameter definiert sind durchsuchen.
     Die Zeile `str(sid)[:-3]` wandelt dafür eine lange Sublemma-ID
     (z.B. 10100001001) in ihre kurze Lemma-ID ('10100001') um.
     '''
@@ -202,7 +207,8 @@ def get_index(model_name: str, resolved: bool):
         )
     return faiss.read_index(str(index_path))
 
-def index_search(n: int, query_vectors, selector, index):
+def index_search(n: int, query_vectors, selector, index
+                 ):
     '''
     Findet zu jedem der Vektoren die n änlichsten Vektoren innerhalb
     des Index. 
@@ -214,20 +220,24 @@ def index_search(n: int, query_vectors, selector, index):
     params.sel = selector
     return index.search(query_vectors, k=n, params=params)
 
-def process_results(query_info_list, ids, distances):
+def process_results(
+    query_info_list: list[dict[str, int]],
+    ids, distances
+    ) -> dict[int, list[dict[str, int|float]]]:
     '''
-    Erstellt results_per_query
+    Generates results_per_query: A dictionatry that contains all
+    hits and their corresponding similarity score for the header as well
+    as each of the sublemmatas.
     '''
     results_per_query = {info['id']: [] for info in query_info_list}
     query_ids_set = {info['id'] for info in query_info_list}
     for i, info in enumerate(query_info_list):
         query_id = info['id']
         for j, neighbor_id in enumerate(ids[i]):
-            # Wir filtern Treffer heraus, die zu unserem eigenen Anfrage-Regest gehören.
+            # Filtering out hits that are part of our inquiry 
             if neighbor_id != -1 and neighbor_id not in query_ids_set:
                 results_per_query[query_id].append({'id': neighbor_id, 'score': distances[i][j]})
     return results_per_query
-
 
 def update_tuple(
     finale_ergebnisse_tuples: list[tuple[int, str, float]],
@@ -283,7 +293,9 @@ def selection_logic(
     n: int
     ) -> list[tuple[int, str, float]]:
     '''
-    Generates a list containing the top n hits of the sublemmata
+    Generates a list containing the top n similarity
+    hits for a set of queries and their adjacent top hits in a two
+    step selection procedure.
     
     ### Level 1 Guaranteed representation ('One Shot Rule')
     Each sublemma, beginning with the first in the list gets the chance
@@ -296,7 +308,12 @@ def selection_logic(
 
     ### Level 2 Proportional filling of the remaining spaces
     If the length of the list generated in level 1 is smaller than n,
-    the remaining spaces are filled up.
+    a list of candidates containing all remaining hit lemmas is
+    created. Each lemma gets a weighed score which is the sum of
+    len(sublemma) * similarity_score for each sublemma which has the
+    lemma as a result. 
+    The candidates with the heighest scores fill up the remaining
+    spots in the return list.
     
     Args:
         query_info_list (list[dict[str, int]]):
@@ -307,6 +324,12 @@ def selection_logic(
             List of dictionaries which contain a sublemma and its hits.
             The list is ordered by len(sublemma).\n
             {\\<sublemma_id>: [{'id': <match_id>, 'score': <match_score>}]}
+        n (int):
+            Number of hits to return
+    Returns:
+        list[tuple[int, str, float]]\n
+        Each tuple contains a regest Id (int), the most similar
+        sublemma and the similarity score of the regest.
     '''
     ### Auswahl-Logik Stufe 1: Garantierte Repräsentation ("Ein-Schuss-Regel")
     # Um Vielfalt zu sichern, erhält jeder unserer Sublemmata (der wichtigste zuerst)
@@ -341,7 +364,6 @@ def selection_logic(
     ### Auswahl-Logik Stufe 2: Proportionales Auffüllen der Restplätze
     # Falls nach Stufe 1 noch Plätze frei sind, werden diese gewichtet aufgefüllt,
     # um die wichtigsten Anfrage-Sublemmata stärker zu berücksichtigen.
-    print(f'finale ergebnisse tupl  {finale_ergebnisse_tuples}\n\n selection logic lvl2 \n\n')
     if len(finale_ergebnisse_tuples) < n:
         # Erstellt einen Pool aus allen verbleibenden Treffern aller Suchen.
         kandidaten_pool: list[dict[str, str|float]] = []
@@ -424,8 +446,9 @@ def retrieve_top_similar_ids(
             - "header": headers only (not yet implemented).
             - "lemma": lemmas only (not yet implemented).
     Returns:
-        list[tuple[int, float]]:
-            A list of tuples `(ID, similarity)` for the top-N matches.
+        list[tuple[int, str, float]]\n
+        A list of tuples `(ID, most similar sublemma,  similarity)`
+        for the top-N matches.
     '''
     # Laden der eingebetteten Regesten in einen Index
     index = get_index(model_name, resolved)
@@ -469,7 +492,7 @@ def retrieve_top_similar_ids(
 
     # Schränkt den Suchraum ein: Wir durchsuchen nur die Regesten, deren Lemma-IDs im 'space'-Parameter definiert sind.
     # Die Zeile `str(sid)[:-3]` wandelt dafür eine lange Sublemma-ID (z.B. 10100001001) in ihre kurze Lemma-ID ('10100001') um.
-    selector = get_reduced_vectorstore(space, all_ids_list)
+    selector = get_vectorstore_selector(space, all_ids_list)
 
     # Führt die Suche für alle unsere Sublemmata gleichzeitig aus (Batch-Suche).
     # Wir holen uns einen großen Pool an Kandidaten (k_search), um genug Material für die anschließende Filterung zu haben.
@@ -529,8 +552,9 @@ def retrieve_top_similar_ids_to_sentence(
             abbreviations.
 
     Returns:
-        list[tuple[int, float]]:
-            A list of tuples `(ID, similarity)` for the top-N matches.
+        list[tuple[int, str, float]]\n
+        A list of tuples `(ID, most similar sublemma, similarity)`
+        for the top-N matches.
     """
     # Laden der eingebetteten Regesten in einen Index
     index = get_index(model_name, resolved)
@@ -543,15 +567,17 @@ def retrieve_top_similar_ids_to_sentence(
     vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
 
     # Einschränkung des Suchraums
-    selector = get_reduced_vectorstore(space, all_ids_list)
+    selector = get_vectorstore_selector(space, all_ids_list)
 
+    # Durchsuchen des durch selector eingeschränkten Suchraums
     k_search = 5 * n
     distances, ids = index_search(k_search, vector, selector, index)
     
     query_info_list = [{'id': 1, 'laenge': len(input_sentence)}]
-    
+
     results_per_query = process_results(query_info_list, ids, distances)
     
+    # Bestimmen der Top n Ergebnisse mithilfe selection_logic()
     finale_ergebnisse_tuples = selection_logic(query_info_list, results_per_query, n)
     return finale_ergebnisse_tuples[:n]
 
@@ -587,21 +613,20 @@ if __name__ == "__main__":
         {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'},
         {'id': 'thenlper/gte-large', 'name': 'gte-large'}
     ]
-    models_to_process = [{'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'}]
     # Überprüfen und Erstellen aller Indizes
-    # print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
-    # for model_info in models_to_process:
-    #     print(f"\n--- Verarbeite Modell: {model_info['name']} ---")
-    #     try:
-    #         model = SentenceTransformer(model_info['id'])
-    #         embed_regest(
-    #             rg_list=range(1, 11),
-    #             model=model, 
-    #             model_name=model_info['name'], 
-    #             resolved=True
-    #         )
-    #     except Exception as e:
-    #         print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
+    print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
+    for model_info in models_to_process:
+        print(f"\n--- Verarbeite Modell: {model_info['name']} ---")
+        try:
+            model = SentenceTransformer(model_info['id'])
+            embed_regest(
+                rg_list=range(1, 11),
+                model=model, 
+                model_name=model_info['name'], 
+                resolved=True
+            )
+        except Exception as e:
+            print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
 
 
     # Führe für jedes Modell die gleiche Suche durch und vergleiche die Performance
@@ -609,7 +634,7 @@ if __name__ == "__main__":
     VERGLEICHS_ID = '10300003'
     # VERGLEICHS_SENTENCE = 'Albertns el. Ratisbon. oblig. p.  Johannis Walecz, can. ecclesia Ratisbon., super com. et 5 minuta servitia  cum prorog. terminus solut. ad 1 annus propter incertitudinem taxe 14 dec. 1409 O 56 64v.'
     VERGLEICHS_SENTENCE = 'Adulphus (Adolfus) episcopus Spiren. facultas conferendi hac vice persone idonee decanatum ecclesia Magunt. vac.  per mortis Henrici Beyer 16 september 79, procedendi et inquirendi contra adherens; adherentes Barth., eosdem beneficiis privandi necnon aliis eadem benef. conferendi 18 september 1379 A 219 341-343 215 134 204.'
-    ANZAHL_TREFFER = 100
+    ANZAHL_TREFFER = 10
     VERGLEICHS_INPUT = [str(i) for i in range(10100001, 10102998)]
 
     for model_info in models_to_process:
@@ -630,25 +655,16 @@ if __name__ == "__main__":
                 resolved=True
             )
 
-            # results = retrieve_top_similar_ids_to_sentence(
-            #     input_sentence=VERGLEICHS_SENTENCE,
-            #     model=SentenceTransformer(model_info['id']),
-            #     model_name=model_info['name'],
-            #     n=ANZAHL_TREFFER,
-            #     space=VERGLEICHS_INPUT,
-            #     resolved=True
-            # )
-
             end_zeit = time.time()
             dauer = end_zeit - start_zeit
 
             print(f"Top {ANZAHL_TREFFER} ähnliche Regesten für ID '{VERGLEICHS_ID}':")
-            # if results:
-            #     for lemma_id, sublemma_number, score in results:
-            #         # Der Score bei IndexFlatIP ist das innere Produkt, höhere Werte sind besser.
-            #         print(f"  Lemma-ID: {lemma_id:<10} | Wichtiges Sublemma: {sublemma_number} | Ähnlichkeit: {score:.4f}")
-            # else:
-            #     print("  Keine Ergebnisse gefunden.")
+            if results:
+                for lemma_id, sublemma_number, score in results:
+                    # Der Score bei IndexFlatIP ist das innere Produkt, höhere Werte sind besser.
+                    print(f"  Lemma-ID: {lemma_id:<10} | Wichtiges Sublemma: {sublemma_number} | Ähnlichkeit: {score:.4f}")
+            else:
+                print("  Keine Ergebnisse gefunden.")
 
             print(f"-> Suche & Modell-Laden dauerten: {dauer:.2f} Sekunden")
 
