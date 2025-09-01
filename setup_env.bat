@@ -1,6 +1,6 @@
 @echo off
-py -m venv .venv
-call .venv\Scripts\activate
+py -m venv venv
+call venv\Scripts\activate
 echo Upgrading pip...
 py -m pip install --upgrade pip
 echo Installing requirements from requirements.txt
