@@ -1,3 +1,5 @@
+# Table of contents
+- [Table of contents](#table-of-contents)
 - [Embeddings](#embeddings)
 - [Sentence embeddings](#sentence-embeddings)
 - [SentenceTransformers](#sentencetransformers)

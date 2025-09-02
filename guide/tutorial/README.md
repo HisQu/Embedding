@@ -1,3 +1,5 @@
+# Table of contents
+- [Table of contents](#table-of-contents)
 - [Installations](#installations)
 - [Using embed\_rg()](#using-embed_rg)
 - [Using retrieve\_top\_similar\_ids()](#using-retrieve_top_similar_ids)

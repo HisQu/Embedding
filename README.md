@@ -1,4 +1,5 @@
-## Table of contents
+# Table of contents
+- [Table of contents](#table-of-contents)
 - [About](#about)
 - [Prerequisites](#prerequisites)
 - [Functionalities](#functionalities)

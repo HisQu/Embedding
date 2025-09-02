@@ -1,4 +1,5 @@
-## table-of-contents
+# Table of contents
+- [Table of contents](#table-of-contents)
 - [What is faiss?](#what-is-faiss)
 - [Faiss indices](#faiss-indices)
 - [Search](#search)
