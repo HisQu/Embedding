@@ -68,10 +68,12 @@ for vectors which are in IDSelector.
 We implemented a logic to select the top-n most similar hits, which
 values result diversity and prioritizes longer sublemmas as they tend
 to hold more information. 
+
 In the first selection level each sublemma, beginning with the longest
 has the chance to contribute its single best hit as long as the list
 does not exceed the specified length. In case multiple sublemmas point
 to the same lemma the higher similarity score is kept.
+
 In case fewer than n hits were collected in level 1 the remaining slots
 are filled with the top candidates generated in level 2:
 Each candidate is scored based on the sum of len(sublemma) x similarity

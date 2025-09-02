@@ -39,7 +39,7 @@ On windows:
 Clone the reopository on your local device and execute the
 setup_env.bat file to create a virtual environment containing the required packages.
 Depending on your python installation you may need to change
-'python' to 'py' in the .bat file. Aa long term solution would be to
+'python' to 'py' in the .bat file. A long term solution would be to
 install an alias on your device which recognizes python as py.
 
 Alternative: 
@@ -70,13 +70,12 @@ model = SentenceTransformer('all-mpnet-base-v2')
 embed_regest([1, 3], model, 'all-mpnet', True)
 ```
 ## retrieve_top_similar_ids
-Retrieves the top-N most similar entries to a given sentence from the
+Retrieves the top-N most similar entries to a given lemma id from the
 specified search space. This method treats each subentry (sublemma) of
 the inquiry ID as its own search vector.
-The found results are merged in a multi-stage procedure, that takes
-into account the relevance of a hit as well as the importance and
-diversity of the subentries. Longer subentries are treated with higher
-importance, as they are more likely to have more important information.
+The found results are merged in [selection_logic](#selection_logic)
+
+Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity)
 
 Example:
 Searches the Top 3 most similar IDs in range(10100001, 10102998) to the
@@ -85,12 +84,13 @@ SentenceTransformer with resolved abbreviations.
 ```
 retrieve_top_similar_ids('10700002', 'all-mpnet', 3, [str(i) for i in range(10100001, 10102998)], True)
 ```
-The top hits are selected via [selection_logic()](#selection_logic)
-Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity)
+
 
 ## retrieve_top_similar_ids_to_sentence
-Retrieves the Top-N most similar entries to a given sentence from 
-the specified search space.
+Retrieves the top-N most similar entries to a given sentence. Because
+the sentence gets embedded in the function it does not need to be an
+entry from the Repertorium Germanicum.
+
 The top hits are selected via [selection_logic()](#selection_logic)
 Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity)
 
@@ -98,26 +98,32 @@ Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity)
 selection_logic() generates a list containing the top n similarity
 hits for a set of queries and their adjacent top hits in a two step
 selection procedure.
-As longer sublemmas tend to hold more information, we weigh their
-importance by their length.
 
-Level 1:
-Each sublemma, beginning with the first in the list gets the chance
-to contribute its best hit in case that it has not yet been
-contributed.
-The similarity of a hit is updated in case there is a sublemma
-which also calls it as a best hit that has a greater similarity.
-Breaks in case the length of the generated list of hits is greater
-than n.
+Selection_logic() is able to take multiple queries which each have
+their own set of top hits and evaluates the importance of each hit
+based on its score as well as the amount of times it was found and the
+importance of the sublemmas that found them.
 
-Level 2:
-If the length of the list generated in level 1 is smaller than n,
-a list of candidates containing all remaining hit lemmas is created.
-Each lemma gets a weighed score which is the sum of
-len(sublemma) * similarity_score for each sublemma which has the
-lemma as a result. 
-The candidates with the heighest scores fill up the remaining
-spots in the return list.
+In the first selection level each sublemma, beginning with the longest
+has the chance to contribute its single best hit as long as the list
+does not exceed the specified length. In case multiple sublemmas point
+to the same lemma the higher similarity score is kept. The first level
+prioritizes the best hits that were found by the longer sublemmas.
+
+In case fewer than n hits were collected in level 1 the remaining slots
+are filled with the top candidates generated in level 2:
+Each candidate is scored based on the sum of len(sublemma) x similarity
+score across all sublemmas that retrieved them. The 2nd level
+prioritizes hits that were called by multiple sublemmas.
+
+selection_logic() parameters:
+- query_info_list contains the vector ID of the header and each of the sublemmas
+- results_per_query is a list of dictionaries which contain queries and their hits.
+- n is the number of hits to return
+
+The way selection_logic() is build prioritizes hits that were found
+more often over hits that had a higher similarity score, but were found
+less in case it runs through the 2nd level (n > amount of queries).
 
 # Submodules
 This repository uses the RG_data repository which transforms the raw

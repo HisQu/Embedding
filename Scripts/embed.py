@@ -5,6 +5,7 @@ This module provides embedding operations
 import json
 import sys
 import os
+import argparse
 from pathlib import Path
 import time
 from sentence_transformers import SentenceTransformer
@@ -225,9 +226,9 @@ def process_results(
     ids, distances
     ) -> dict[int, list[dict[str, int|float]]]:
     '''
-    Generates results_per_query: A dictionatry that contains all
-    hits and their corresponding similarity score for the header as well
-    as each of the sublemmatas.
+    Generates results_per_query: A dictionary which assigns the header
+    as well as each of the sublemmatas their corresponding top hits and 
+    similarity scores.
     '''
     results_per_query = {info['id']: [] for info in query_info_list}
     query_ids_set = {info['id'] for info in query_info_list}
@@ -422,15 +423,14 @@ def retrieve_top_similar_ids(
     search_type: str = "all"
 ) -> list[tuple[int, str, float]]:
     '''
-    Retrieves the top-N most similar entries to a given sentence from
+    Retrieves the top-N most similar entries to a given lemma id from
     the specified search space.
     
     This method treats each subentry (sublemma) of the inquiry ID as
-    as its own search vector. The found results are merged in a
-    multi-stage procedure, that takes into account the relevance of a
-    hit as well as the importance and diversity of the subentries.
-    Longer subentries are treated with higher importance, as they are
-    more likely to have more important information.
+    as its own search vector. 
+    
+    The found results are merged in
+    selection_logic()
     
     Args:
         input_id (int):
@@ -508,21 +508,21 @@ def retrieve_top_similar_ids(
 
     return finale_ergebnisse_tuples[:n]
 
-def retrieve_top_similar_ids_list(
+def retrieve_top_similar_ids_dict(
     inp: list[str],
     model_name: str,
     n: int,
     resolved: bool,
     space: list[str],
     search_type: str = "all"
-) -> list[list[tuple[int, str, float]]]:
+) -> dict[str, list[tuple[int, str, float]]]:
     '''
     Wrapper-Funktion, die eine Liste von Inputs (IDs oder Sätze) verarbeitet,
     indem sie für jeden Input `retrieve_top_examples` aufruft.
     '''
-    top_examples = []
+    top_examples = {}
     for i in inp:
-        top_examples.append(retrieve_top_similar_ids(
+        top_examples[i] = (retrieve_top_similar_ids(
             i, model_name, n, space, resolved, search_type))
     return top_examples
 
@@ -537,6 +537,7 @@ def retrieve_top_similar_ids_to_sentence(
     """
     Retrieve the top-N most similar entries to a given sentence from
     the specified search space.
+    The found results are merged via selection_logic()
 
     Args:
         input_sentence (str):
@@ -584,23 +585,29 @@ def retrieve_top_similar_ids_to_sentence(
     finale_ergebnisse_tuples = selection_logic(query_info_list, results_per_query, n)
     return finale_ergebnisse_tuples[:n]
 
-def retrieve_top_similar_ids_to_sentence_list(
+def retrieve_top_similar_ids_to_sentence_dict(
     inp: list[str],
     model: SentenceTransformer,
     model_name: str,
     n: int,
     space: list[str]|None = None,
     resolved: bool = True
-) -> list[list[tuple[int, float]]]:
+) -> dict[str, list[tuple[int, float]]]:
     '''
     Wrapper-Funktion, die eine Liste von Inputs (IDs oder Sätze) verarbeitet,
     indem sie für jeden Input `retrieve_top_examples` aufruft.
     '''
-    top_examples = []
+    top_examples = {}
     for i in inp:
-        top_examples.append(retrieve_top_similar_ids_to_sentence(
+        top_examples[i] = (retrieve_top_similar_ids_to_sentence(
             i, model, model_name, n, space, resolved))
     return top_examples
+
+parser = argparse.ArgumentParser()
+
+parser.add_argument("--method", choices=["retrieve_top_similar_ids"], help="Options: retrieve_top_similar_ids")
+
+
 
 # sample usage
 # embed_regest([3], SentenceTransformer("all-MiniLM-L6-v2"), 'all-mini')
