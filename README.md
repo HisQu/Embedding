@@ -1,35 +1,38 @@
-# Embedding
 ## Table of contents
-- [Embedding](#embedding)
-  - [Table of contents](#table-of-contents)
-  - [About](#about)
-  - [Prerequisites](#prerequisites)
-  - [Functionalities](#functionalities)
-    - [embed\_rg](#embed_rg)
-    - [retrieve\_top\_similar\_ids](#retrieve_top_similar_ids)
-    - [retrieve\_top\_similar\_ids\_to\_sentence](#retrieve_top_similar_ids_to_sentence)
-    - [selection\_logic](#selection_logic)
-  - [Submodule](#submodule)
-  - [Notes](#notes)
+- [About](#about)
+- [Prerequisites](#prerequisites)
+- [Functionalities](#functionalities)
+  - [embed\_rg](#embed_rg)
+  - [retrieve\_top\_similar\_ids](#retrieve_top_similar_ids)
+  - [retrieve\_top\_similar\_ids\_to\_sentence](#retrieve_top_similar_ids_to_sentence)
+  - [selection\_logic](#selection_logic)
+- [Submodules](#submodules)
+- [Notes](#notes)
 
-## About
-This repository provides embeddings for the Repertorium Germanicum.
-These embeddings may be used to find entries with a high semantic
-similarity. 
+# About
+This repository provides sentence embeddings for the Repertorium
+Germanicum.
+These embeddings may be used to search entries with a high semantic
+similarity to a given lemma.
 
 Example: Semantic similarity
-Sentence 1: 'I like to take a walk outside, when the wheather is
-great.'
-Sentence 2: 'My computer does not work at the moment.'
-Sentence 3: 'If the sun shone, I would be outside.'
--> Sentence 1 und 3 have a higher semantic similarity.
+1. Sentence: 'I like to take a walk on sunny days'
+2. Sentence: 'My computer does not work at the moment.'
+3. Sentence: 'If the sun shone, I would be outside.'
+
+-> Sentence 1 und 3 seem to have more semantic similarity.
 
 Semantic similarity is usually represented as a number between 0
-and 1. A similarity of 100% (that is 1) between two sentences means, that the sentences are similar.
+and 1. A similarity of 100% (that is 1) between two sentences means
+that the sentences are similar.
 
-Embeddings are stored as a faiss Vvector store.
+The embeddings we create are stored in a faiss vectorstore, as they provide
+a fast metod for searching for semantic smilar vectores.
 
-## Prerequisites
+Please consult the guide directory for the tutorial or more detailed
+information about sentence embeddings and faiss vectorstores.
+
+# Prerequisites
 A python installation is needed.
 
 On windows:
@@ -46,8 +49,9 @@ Alternative:
 3. [Initialize your submodules](https://github.com/HisQu/.github-private/tree/Datenflix007-patch-1/git-guide#2-submodules)
 4. [Install all required python packages](https://github.com/HisQu/.github-private/blob/Datenflix007-patch-1/coding-practices/pythonRequiermentsText.md) using `pip install -r requirements.txt` in your source path.
 
-## Functionalities
-### embed_rg
+# Functionalities
+A short overview over main functionalities provided by this repository:
+## embed_rg
 embed_rg takes a list of rg volumes, embeds the individual entries
 using a given SentenceTransformer embedding model and saves them 
 in a FAISS vectorstore. 
@@ -65,27 +69,37 @@ model = SentenceTransformer('all-mpnet-base-v2')
 # Embed rg1 and rg3 using the 'all-mpnet-base-v2' SentenceTransformer
 embed_regest([1, 3], model, 'all-mpnet', True)
 ```
-### retrieve_top_similar_ids
-Retrieves the top-N most similar entries to a given sentence from the specified search space. This method treats each subentry (sublemma) of the inquiry ID as its own search vector.
-The found results are merged in a multi-stage procedure, that takes into account the relevance of a hit as well as the importance and diversity of the subentries. Longer subentries are treated with higher importance, as they are more likely to have more important information.
+## retrieve_top_similar_ids
+Retrieves the top-N most similar entries to a given sentence from the
+specified search space. This method treats each subentry (sublemma) of
+the inquiry ID as its own search vector.
+The found results are merged in a multi-stage procedure, that takes
+into account the relevance of a hit as well as the importance and
+diversity of the subentries. Longer subentries are treated with higher
+importance, as they are more likely to have more important information.
 
 Example:
-Searches the Top 3 most similar IDs in range(10100001, 10102998) to the input ID '10700002' using the vectorstore of the all-mpnet-base-v2 SentenceTransformer with resolved abbreviations.
+Searches the Top 3 most similar IDs in range(10100001, 10102998) to the
+input ID '10700002' using the vectorstore of the all-mpnet-base-v2
+SentenceTransformer with resolved abbreviations.
 ```
 retrieve_top_similar_ids('10700002', 'all-mpnet', 3, [str(i) for i in range(10100001, 10102998)], True)
 ```
 The top hits are selected via [selection_logic()](#selection_logic)
-Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity) 
-### retrieve_top_similar_ids_to_sentence
+Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity)
+
+## retrieve_top_similar_ids_to_sentence
 Retrieves the Top-N most similar entries to a given sentence from 
 the specified search space.
 The top hits are selected via [selection_logic()](#selection_logic)
-Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity) 
-### selection_logic
+Returns a list of tuples (Lemma_ID, most_similar sublemma, similarity)
+
+## selection_logic
 selection_logic() generates a list containing the top n similarity
 hits for a set of queries and their adjacent top hits in a two step
 selection procedure.
-As longer sublemmas thend to hold more (important) information, we weigh their importance by their length.
+As longer sublemmas tend to hold more information, we weigh their
+importance by their length.
 
 Level 1:
 Each sublemma, beginning with the first in the list gets the chance
@@ -104,8 +118,10 @@ len(sublemma) * similarity_score for each sublemma which has the
 lemma as a result. 
 The candidates with the heighest scores fill up the remaining
 spots in the return list.
-## Submodule
+
+# Submodules
 This repository uses the RG_data repository which transforms the raw
 data to json files
-## Notes
+
+# Notes
 This repository is still a work in progress.

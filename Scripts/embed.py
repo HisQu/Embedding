@@ -293,9 +293,10 @@ def selection_logic(
     n: int
     ) -> list[tuple[int, str, float]]:
     '''
-    Generates a list containing the top n similarity
-    hits for a set of queries and their adjacent top hits in a two
-    step selection procedure.
+    Generates a list containing the top n similarity hits for a set of
+    queries, the headers or the sublemmas which had the greatest
+    similarity to these hits and the corresponding similarities in a
+    two step selection procedure.
     
     ### Level 1 Guaranteed representation ('One Shot Rule')
     Each sublemma, beginning with the first in the list gets the chance
