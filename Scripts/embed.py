@@ -1,5 +1,5 @@
 '''
-This module provides embedding operations
+This module provides embedding functionalities
 '''
 
 import json
@@ -169,6 +169,23 @@ def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
 
         else:
             print(f"File {i + 1}/{total_rg_files} (rg{n}.json): Already embedded. Skipping.")
+
+def get_rg_data(input_id: str):
+    # Opens the regest volume containing the input_id
+    rg_file_number = int(input_id[1:3]) # Extrahiert die Regest-Nummer (z.B. '1' aus '10100064')
+    json_path_rg = RG_JSON_DIR / f'rg{rg_file_number}.json'
+    with open(json_path_rg, 'r', encoding='utf-8') as f:
+        rg_data = json.load(f)
+    return rg_data
+
+def is_valid_rg_id(input_id: str) -> bool:
+    # Checks whether a input_id is valid (part of a rg volume) and
+    # returns a bool.
+    try:
+        rg_data = get_rg_data(input_id)
+        return input_id in rg_data
+    except:
+        return False
 
 def finde_sublemma_ids(lemma_id: str, all_index_ids: list[int]) -> list[int]:
     """
@@ -462,11 +479,16 @@ def retrieve_top_similar_ids(
     all_ids_list = faiss.vector_to_array(index.id_map).tolist()
     id_to_pos = {id_val: i for i, id_val in enumerate(all_ids_list)}
 
+    if int(input_id) not in all_ids_list:
+        if is_valid_rg_id(input_id):
+            raise ValueError(
+                f'ID {input_id} ist eine valide ID aber nicht im vector store enthalten. Versuche rg{int(input_id[1:3])} zu embedden.')
+        else:
+            raise ValueError(
+                f'ID {input_id} scheint keine valide ID zu sein.')
+
     # Um die Wichtigkeit der Sublemmata zu bestimmen, laden wir ihre Textdaten.
-    rg_file_number = int(input_id[1:3]) # Extrahiert die Regest-Nummer (z.B. '1' aus '101...')
-    json_path_rg = RG_JSON_DIR / f'rg{rg_file_number}.json'
-    with open(json_path_rg, 'r', encoding='utf-8') as f:
-        rg_data = json.load(f)
+    rg_data = get_rg_data(input_id)
 
     # Sammelt alle Sublemmata der angefragten Haupt-ID.
     # Die Textlänge dient als Maß für die "Wichtigkeit" eines Sublemmas.
@@ -624,19 +646,19 @@ if __name__ == "__main__":
         {'id': 'thenlper/gte-large', 'name': 'gte-large'}
     ]
     # Überprüfen und Erstellen aller Indizes
-    print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
-    for model_info in models_to_process:
-        print(f"\n--- Verarbeite Modell: {model_info['name']} ---")
-        try:
-            model = SentenceTransformer(model_info['id'])
-            embed_regest(
-                rg_list=range(1, 11),
-                model=model, 
-                model_name=model_info['name'], 
-                resolved=True
-            )
-        except Exception as e:
-            print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
+    # print("===== PHASE 1: ERSTELLE EMBEDDING-INDIZES =====")
+    # for model_info in models_to_process:
+    #     print(f"\n--- Verarbeite Modell: {model_info['name']} ---")
+    #     try:
+    #         model = SentenceTransformer(model_info['id'])
+    #         embed_regest(
+    #             rg_list=range(1, 11),
+    #             model=model, 
+    #             model_name=model_info['name'], 
+    #             resolved=True
+    #         )
+    #     except Exception as e:
+    #         print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
 
 
     # Führe für jedes Modell die gleiche Suche durch und vergleiche die Performance
