@@ -44,7 +44,7 @@ When given a set of vectors $x_i$ in dimension $d$, Faiss builds a data
 structure in the RAM containing those vectors. When given a new vector
 $x$ with the dimension $d$ it efficiently performs the operation: 
 $$j = argmin_i||x - x_i||$$
-The content of §|| ||§ is the Euclidean distance ($L^2$) and $j$ is the
+The content of $|| ||$ is the Euclidean distance ($L^2$) and $j$ is the
 vector with the smallest Euclidian distance to $x$.
 
 Faiss can also return the 2nd, 3rd, ..., k-th nearest neighbor or
