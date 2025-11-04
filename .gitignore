@@ -24,3 +24,5 @@ __pycache__/
 
 /RG_embedded
 rg*.json
+*.egg-info/
+RG_embedded/

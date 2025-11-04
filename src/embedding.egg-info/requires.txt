@@ -1,8 +1,0 @@
-sentence-transformers
-scikit-learn
-faiss-cpu
-numpy
-pandas
-matplotlib
-lxml
-MongoDBAPI@ git+ssh://git@github.com/HisQu/MongoDBAPI.git@main
