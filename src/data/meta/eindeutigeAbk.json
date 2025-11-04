@@ -1,0 +1,2246 @@
+{
+    "0": {
+        "Abkuerzung": "benef. c. c. vel s. c.",
+        "Ausformulierung": "beneficium cum cura vel sine cura"
+    },
+    "1": {
+        "Abkuerzung": "o. fr. herem. s. Aug.",
+        "Ausformulierung": "ordo fratrum heremitarum sancti Augustini "
+    },
+    "2": {
+        "Abkuerzung": "s. e. s. o. n. c. ",
+        "Ausformulierung": "sed eius superveniente obitu non confecta"
+    },
+    "3": {
+        "Abkuerzung": "oblig. sup. annat.",
+        "Ausformulierung": "obligatio super annata"
+    },
+    "4": {
+        "Abkuerzung": "def. nat. (p. c.) ",
+        "Ausformulierung": "defectus natalium (de presbitero et coniugata genitus)"
+    },
+    "5": {
+        "Abkuerzung": "benef. c. v. s. c.",
+        "Ausformulierung": "beneficium cum vel sine cura"
+    },
+    "6": {
+        "Abkuerzung": "def. nat. (s. s.)",
+        "Ausformulierung": "defectus natalium (de soluto et soluta genitus)"
+    },
+    "7": {
+        "Abkuerzung": "def. nat. (s. c.)",
+        "Ausformulierung": "defectus natalium (de soluto et coniugata genitus"
+    },
+    "8": {
+        "Abkuerzung": "def. nat. (p. s.)",
+        "Ausformulierung": "defectus natalium (de presbitero et soluta genitus)"
+    },
+    "9": {
+        "Abkuerzung": "def. nat. (c. s.)",
+        "Ausformulierung": "defectus natalium (de coniugato et soluta genitus)"
+    },
+    "10": {
+        "Abkuerzung": "def. nat. (c. c.)",
+        "Ausformulierung": "defectus natalium (de coniugato et coniugata genitus)"
+    },
+    "11": {
+        "Abkuerzung": "cum reserv. preb.",
+        "Ausformulierung": "cum reservatione prebende"
+    },
+    "12": {
+        "Abkuerzung": "oblig. sup. ann.",
+        "Ausformulierung": "obligatio super annata"
+    },
+    "13": {
+        "Abkuerzung": "in cur. defunct.",
+        "Ausformulierung": "in curia defunctus"
+    },
+    "14": {
+        "Abkuerzung": "c. reserv. preb.",
+        "Ausformulierung": "cum reservatione prebende"
+    },
+    "15": {
+        "Abkuerzung": "ben. c. v. s. c.",
+        "Ausformulierung": "beneficium cum vel sine cura"
+    },
+    "16": {
+        "Abkuerzung": "insign. pontif.",
+        "Ausformulierung": "insignia pontificalia"
+    },
+    "17": {
+        "Abkuerzung": "commun. servit.",
+        "Ausformulierung": "commune servitium"
+    },
+    "18": {
+        "Abkuerzung": "c. c. vel s. c.",
+        "Ausformulierung": "cum cura vel sine cura"
+    },
+    "19": {
+        "Abkuerzung": "subsid. carit.",
+        "Ausformulierung": "subsidium caritatis/ivum"
+    },
+    "20": {
+        "Abkuerzung": "salv. conduct.",
+        "Ausformulierung": "salvus conductus"
+    },
+    "21": {
+        "Abkuerzung": "cum res. preb.",
+        "Ausformulierung": "cum reservatione prebende"
+    },
+    "22": {
+        "Abkuerzung": "abb. et. conv.",
+        "Ausformulierung": "abbas et conventus"
+    },
+    "23": {
+        "Abkuerzung": "testim. litt.",
+        "Ausformulierung": "testimoniales littere"
+    },
+    "24": {
+        "Abkuerzung": "serv. commun.",
+        "Ausformulierung": "servitium commune"
+    },
+    "25": {
+        "Abkuerzung": "litt. testim.",
+        "Ausformulierung": "littere testimoniales"
+    },
+    "26": {
+        "Abkuerzung": "hospit. paup.",
+        "Ausformulierung": "hospitale pauperum"
+    },
+    "27": {
+        "Abkuerzung": "hosp. pauper.",
+        "Ausformulierung": "hospitale pauperum"
+    },
+    "28": {
+        "Abkuerzung": "ep. et capit.",
+        "Ausformulierung": "episcopus et capitulum"
+    },
+    "29": {
+        "Abkuerzung": "commun. serv.",
+        "Ausformulierung": "commune servitium"
+    },
+    "30": {
+        "Abkuerzung": "archipresbit.",
+        "Ausformulierung": "archipresbiteratus"
+    },
+    "31": {
+        "Abkuerzung": "tabell. off.",
+        "Ausformulierung": "tabellionatus officium "
+    },
+    "32": {
+        "Abkuerzung": "subsid. car.",
+        "Ausformulierung": "subsidium caritatis/ivum"
+    },
+    "33": {
+        "Abkuerzung": "non obstant.",
+        "Ausformulierung": "non obstante/obstantibus (als Ablativus absolutus)"
+    },
+    "34": {
+        "Abkuerzung": "mort. artic.",
+        "Ausformulierung": "mortis articulus/facultas absolvendi in mortis articulo"
+    },
+    "35": {
+        "Abkuerzung": "min. servit.",
+        "Ausformulierung": "minuta servitia"
+    },
+    "36": {
+        "Abkuerzung": "benef. s. c.",
+        "Ausformulierung": "beneficium sine cura "
+    },
+    "37": {
+        "Abkuerzung": "benef. c. c.",
+        "Ausformulierung": "beneficium cum cura"
+    },
+    "38": {
+        "Abkuerzung": "archiprebyt.",
+        "Ausformulierung": "archipresbyteratus"
+    },
+    "39": {
+        "Abkuerzung": "archidiacon.",
+        "Ausformulierung": "archidiaconatus"
+    },
+    "40": {
+        "Abkuerzung": "add. (ment.)",
+        "Ausformulierung": "addendo (mentionem)"
+    },
+    "41": {
+        "Abkuerzung": "Brandenburg",
+        "Ausformulierung": "Brandenburgensis"
+    },
+    "42": {
+        "Abkuerzung": "succollect.",
+        "Ausformulierung": "succollector"
+    },
+    "43": {
+        "Abkuerzung": "subcollect.",
+        "Ausformulierung": "subcollector/succollector"
+    },
+    "44": {
+        "Abkuerzung": "salv. cond.",
+        "Ausformulierung": "salvus conductus"
+    },
+    "45": {
+        "Abkuerzung": "sacerdotal.",
+        "Ausformulierung": "sacerdotalis"
+    },
+    "46": {
+        "Abkuerzung": "prothomart.",
+        "Ausformulierung": "prot(h)omartir"
+    },
+    "47": {
+        "Abkuerzung": "o. s. Clare",
+        "Ausformulierung": "ordo sancte Clare"
+    },
+    "48": {
+        "Abkuerzung": "maior eccl.",
+        "Ausformulierung": "maior ecclesia"
+    },
+    "49": {
+        "Abkuerzung": "hosp. paup.",
+        "Ausformulierung": "hospitale pauperum"
+    },
+    "50": {
+        "Abkuerzung": "fruct. etc.",
+        "Ausformulierung": "fructus, proventus et redditus"
+    },
+    "51": {
+        "Abkuerzung": "fr. kalend.",
+        "Ausformulierung": "fratres kalendarum"
+    },
+    "52": {
+        "Abkuerzung": "ep. et cap.",
+        "Ausformulierung": "episcopus et capitulum"
+    },
+    "53": {
+        "Abkuerzung": "domus hosp.",
+        "Ausformulierung": "domus hospitalis"
+    },
+    "54": {
+        "Abkuerzung": "comm. serv.",
+        "Ausformulierung": "commune servitium"
+    },
+    "55": {
+        "Abkuerzung": "c. v. s. c.",
+        "Ausformulierung": "cum vel sine cura"
+    },
+    "56": {
+        "Abkuerzung": "archipresb.",
+        "Ausformulierung": "archipresbiter"
+    },
+    "57": {
+        "Abkuerzung": "Nove civit",
+        "Ausformulierung": "Nove civitis"
+    },
+    "58": {
+        "Abkuerzung": "Halberstad",
+        "Ausformulierung": "Halberstadensis"
+    },
+    "59": {
+        "Abkuerzung": "ususfruct.",
+        "Ausformulierung": "ususfructus"
+    },
+    "60": {
+        "Abkuerzung": "universit.",
+        "Ausformulierung": "universitas"
+    },
+    "61": {
+        "Abkuerzung": "supplicat.",
+        "Ausformulierung": "supplicatio"
+    },
+    "62": {
+        "Abkuerzung": "succustod.",
+        "Ausformulierung": "succustodia"
+    },
+    "63": {
+        "Abkuerzung": "subdiacon.",
+        "Ausformulierung": "subdiaconatus, subdiaconia"
+    },
+    "64": {
+        "Abkuerzung": "subcustod.",
+        "Ausformulierung": "subcustodia/succostodia"
+    },
+    "65": {
+        "Abkuerzung": "serv. min.",
+        "Ausformulierung": "servitia minuta"
+    },
+    "66": {
+        "Abkuerzung": "Rom. curia",
+        "Ausformulierung": "Romana curia"
+    },
+    "67": {
+        "Abkuerzung": "protomart.",
+        "Ausformulierung": "prot(h)omartir"
+    },
+    "68": {
+        "Abkuerzung": "prothonot.",
+        "Ausformulierung": "prot(h)onotarius"
+    },
+    "69": {
+        "Abkuerzung": "presentat.",
+        "Ausformulierung": "presentatio"
+    },
+    "70": {
+        "Abkuerzung": "prep. etc.",
+        "Ausformulierung": "prepositus, decanus et canonici"
+    },
+    "71": {
+        "Abkuerzung": "parochian.",
+        "Ausformulierung": "parochianus"
+    },
+    "72": {
+        "Abkuerzung": "parochial.",
+        "Ausformulierung": "parochialis "
+    },
+    "73": {
+        "Abkuerzung": "o. s. Ben.",
+        "Ausformulierung": "ordo sancti Benedicti"
+    },
+    "74": {
+        "Abkuerzung": "o. s. Aug.",
+        "Ausformulierung": "ordo sancti Augustini"
+    },
+    "75": {
+        "Abkuerzung": "o. s. Ant.",
+        "Ausformulierung": "ordo sancti Antonii"
+    },
+    "76": {
+        "Abkuerzung": "o. fr.min.",
+        "Ausformulierung": "ordo fratrum minorum"
+    },
+    "77": {
+        "Abkuerzung": "o. Cartus.",
+        "Ausformulierung": "ordo Cartusiensis"
+    },
+    "78": {
+        "Abkuerzung": "o. in cur.",
+        "Ausformulierung": "obitus in cur."
+    },
+    "79": {
+        "Abkuerzung": "mort. art.",
+        "Ausformulierung": "mortis articulus/facultas absolvendi in mortis articulo"
+    },
+    "80": {
+        "Abkuerzung": "min. serv.",
+        "Ausformulierung": "minuta servitia"
+    },
+    "81": {
+        "Abkuerzung": "marc. arg.",
+        "Ausformulierung": "marca argenti"
+    },
+    "82": {
+        "Abkuerzung": "m. arg. p.",
+        "Ausformulierung": "marca argenti puri"
+    },
+    "83": {
+        "Abkuerzung": "lite pend.",
+        "Ausformulierung": "lite pendente"
+    },
+    "84": {
+        "Abkuerzung": "lit. pend.",
+        "Ausformulierung": "lite pendente"
+    },
+    "85": {
+        "Abkuerzung": "l. Tur. p.",
+        "Ausformulierung": "libra Turonensium parvorum"
+    },
+    "86": {
+        "Abkuerzung": "dom. hosp.",
+        "Ausformulierung": "domus hospitalis"
+    },
+    "87": {
+        "Abkuerzung": "concordat.",
+        "Ausformulierung": "concordatio"
+    },
+    "88": {
+        "Abkuerzung": "cathedral.",
+        "Ausformulierung": "cathedralis"
+    },
+    "89": {
+        "Abkuerzung": "ben. s. c.",
+        "Ausformulierung": "beneficium sine cura "
+    },
+    "90": {
+        "Abkuerzung": "ben. c. c.",
+        "Ausformulierung": "beneficium cum cura"
+    },
+    "91": {
+        "Abkuerzung": "alt. port.",
+        "Ausformulierung": "altare portatile"
+    },
+    "92": {
+        "Abkuerzung": "Wratislav",
+        "Ausformulierung": "Wratislaviensis"
+    },
+    "93": {
+        "Abkuerzung": "Wladislav",
+        "Ausformulierung": "Wladislaviensis"
+    },
+    "94": {
+        "Abkuerzung": "Salzeburg",
+        "Ausformulierung": "Salzeburgensis"
+    },
+    "95": {
+        "Abkuerzung": "Paderburn",
+        "Ausformulierung": "Paderburnensis"
+    },
+    "96": {
+        "Abkuerzung": "Merseburg",
+        "Ausformulierung": "Merseburgensis"
+    },
+    "97": {
+        "Abkuerzung": "Magdeburg",
+        "Ausformulierung": "Magdeburgensis"
+    },
+    "98": {
+        "Abkuerzung": "Havelberg",
+        "Ausformulierung": "Havelbergensis"
+    },
+    "99": {
+        "Abkuerzung": "transfer.",
+        "Ausformulierung": "transferre"
+    },
+    "100": {
+        "Abkuerzung": "testim.  ",
+        "Ausformulierung": "testimonialis"
+    },
+    "101": {
+        "Abkuerzung": "temporal.",
+        "Ausformulierung": "temporalis"
+    },
+    "102": {
+        "Abkuerzung": "tab. off.",
+        "Ausformulierung": "tabellionatus officium "
+    },
+    "103": {
+        "Abkuerzung": "subsid.  ",
+        "Ausformulierung": "subsidium  "
+    },
+    "104": {
+        "Abkuerzung": "sepultur.",
+        "Ausformulierung": "sepultura"
+    },
+    "105": {
+        "Abkuerzung": "scriptor.",
+        "Ausformulierung": "scriptor (dekliniert)"
+    },
+    "106": {
+        "Abkuerzung": "scolastr.",
+        "Ausformulierung": "scolastria"
+    },
+    "107": {
+        "Abkuerzung": "resident.",
+        "Ausformulierung": "residentia"
+    },
+    "108": {
+        "Abkuerzung": "reservat.",
+        "Ausformulierung": "reservatio"
+    },
+    "109": {
+        "Abkuerzung": "referend.",
+        "Ausformulierung": "referendarius"
+    },
+    "110": {
+        "Abkuerzung": "protonot.",
+        "Ausformulierung": "prot(h)onotarius"
+    },
+    "111": {
+        "Abkuerzung": "procurat.",
+        "Ausformulierung": "procurator"
+    },
+    "112": {
+        "Abkuerzung": "privileg.",
+        "Ausformulierung": "privilegium"
+    },
+    "113": {
+        "Abkuerzung": "plebanat.",
+        "Ausformulierung": "plebanatus "
+    },
+    "114": {
+        "Abkuerzung": "personat.",
+        "Ausformulierung": "personatus"
+    },
+    "115": {
+        "Abkuerzung": "official.",
+        "Ausformulierung": "officialis"
+    },
+    "116": {
+        "Abkuerzung": "non obst.",
+        "Ausformulierung": "non obstante/obstantibus (als Ablativus absolutus)"
+    },
+    "117": {
+        "Abkuerzung": "introduc.",
+        "Ausformulierung": "introducere"
+    },
+    "118": {
+        "Abkuerzung": "imperial.",
+        "Ausformulierung": "imperialis"
+    },
+    "119": {
+        "Abkuerzung": "hab. pot.",
+        "Ausformulierung": "habens potestatem"
+    },
+    "120": {
+        "Abkuerzung": "div. off.",
+        "Ausformulierung": "divina officia"
+    },
+    "121": {
+        "Abkuerzung": "descript.",
+        "Ausformulierung": "descriptus"
+    },
+    "122": {
+        "Abkuerzung": "dec. etc.",
+        "Ausformulierung": "decanus, capitulum et singuli canonici"
+    },
+    "123": {
+        "Abkuerzung": "cur. Rom.",
+        "Ausformulierung": "curia Romana"
+    },
+    "124": {
+        "Abkuerzung": "cap. hon.",
+        "Ausformulierung": "capellanus honoris"
+    },
+    "125": {
+        "Abkuerzung": "benedict.",
+        "Ausformulierung": "benedictio"
+    },
+    "126": {
+        "Abkuerzung": "aep. etc.",
+        "Ausformulierung": "archiepiscopus, prepositus, decanus et canonici"
+    },
+    "127": {
+        "Abkuerzung": "abb. etc.",
+        "Ausformulierung": "abbas et conventus"
+    },
+    "128": {
+        "Abkuerzung": "Razeburg",
+        "Ausformulierung": "Razeburgensis"
+    },
+    "129": {
+        "Abkuerzung": "Ratisbon",
+        "Ausformulierung": "Ratisbonensis"
+    },
+    "130": {
+        "Abkuerzung": "Osnaburg",
+        "Ausformulierung": "Osnaburgensis"
+    },
+    "131": {
+        "Abkuerzung": "Nuemburg",
+        "Ausformulierung": "Nuemburgensis"
+    },
+    "132": {
+        "Abkuerzung": "Lutomisl",
+        "Ausformulierung": "Lutomislensis"
+    },
+    "133": {
+        "Abkuerzung": "Hildesem",
+        "Ausformulierung": "Hildesemensis"
+    },
+    "134": {
+        "Abkuerzung": "Constant",
+        "Ausformulierung": "Constantiensis"
+    },
+    "135": {
+        "Abkuerzung": "univers.",
+        "Ausformulierung": "universitas"
+    },
+    "136": {
+        "Abkuerzung": "suspens.",
+        "Ausformulierung": "suspensio"
+    },
+    "137": {
+        "Abkuerzung": "supprim.",
+        "Ausformulierung": "supprimere"
+    },
+    "138": {
+        "Abkuerzung": "supplem.",
+        "Ausformulierung": "supplementum"
+    },
+    "139": {
+        "Abkuerzung": "suffrag.",
+        "Ausformulierung": "suffraganeus"
+    },
+    "140": {
+        "Abkuerzung": "succust.",
+        "Ausformulierung": "succustos"
+    },
+    "141": {
+        "Abkuerzung": "subiect.",
+        "Ausformulierung": "subiectus"
+    },
+    "142": {
+        "Abkuerzung": "subdiac.",
+        "Ausformulierung": "subdiaconus"
+    },
+    "143": {
+        "Abkuerzung": "subcust.",
+        "Ausformulierung": "subcustos/succustos"
+    },
+    "144": {
+        "Abkuerzung": "S. R. I.",
+        "Ausformulierung": "Sacrum Romanum Imperium"
+    },
+    "145": {
+        "Abkuerzung": "S. R. E.",
+        "Ausformulierung": "Sacrosancta Romana Ecclesia"
+    },
+    "146": {
+        "Abkuerzung": "sentent.",
+        "Ausformulierung": "sententia"
+    },
+    "147": {
+        "Abkuerzung": "sed. ap.",
+        "Ausformulierung": "sedes apostolica"
+    },
+    "148": {
+        "Abkuerzung": "secular.",
+        "Ausformulierung": "secularis"
+    },
+    "149": {
+        "Abkuerzung": "s. p. d.",
+        "Ausformulierung": "sub prima data/sub primo dato"
+    },
+    "150": {
+        "Abkuerzung": "s. e. p.",
+        "Ausformulierung": "sub expectatione prebende"
+    },
+    "151": {
+        "Abkuerzung": "s. e. d.",
+        "Ausformulierung": "sub eodem dato/sub eadem data"
+    },
+    "152": {
+        "Abkuerzung": "revocat.",
+        "Ausformulierung": "revocatio"
+    },
+    "153": {
+        "Abkuerzung": "provinc.",
+        "Ausformulierung": "provincia "
+    },
+    "154": {
+        "Abkuerzung": "prothon.",
+        "Ausformulierung": "prot(h)onotarius"
+    },
+    "155": {
+        "Abkuerzung": "profess.",
+        "Ausformulierung": "professor"
+    },
+    "156": {
+        "Abkuerzung": "predict.",
+        "Ausformulierung": "predictum"
+    },
+    "157": {
+        "Abkuerzung": "prebend.",
+        "Ausformulierung": "prebendatus"
+    },
+    "158": {
+        "Abkuerzung": "persolv.",
+        "Ausformulierung": "persolvere"
+    },
+    "159": {
+        "Abkuerzung": "percept.",
+        "Ausformulierung": "perceptus"
+    },
+    "160": {
+        "Abkuerzung": "omn. ss.",
+        "Ausformulierung": "Omnium  sanctorum"
+    },
+    "161": {
+        "Abkuerzung": "omn. SS.",
+        "Ausformulierung": "Omnium Sanctorum"
+    },
+    "162": {
+        "Abkuerzung": "o. Prem.",
+        "Ausformulierung": "ordo Premonstratensium"
+    },
+    "163": {
+        "Abkuerzung": "o. pred.",
+        "Ausformulierung": "ordo predicatorum"
+    },
+    "164": {
+        "Abkuerzung": "o. Clun.",
+        "Ausformulierung": "ordo Cluniacensium"
+    },
+    "165": {
+        "Abkuerzung": "o. Cist.",
+        "Ausformulierung": "ordo Cisterciensium"
+    },
+    "166": {
+        "Abkuerzung": "o. Carm.",
+        "Ausformulierung": "ordo Carmelitarum"
+    },
+    "167": {
+        "Abkuerzung": "motu pr.",
+        "Ausformulierung": "motu proprio"
+    },
+    "168": {
+        "Abkuerzung": "m. a. p.",
+        "Ausformulierung": "marca argenti puri"
+    },
+    "169": {
+        "Abkuerzung": "l. T. p.",
+        "Ausformulierung": "libra Turonensium parvorum"
+    },
+    "170": {
+        "Abkuerzung": "instrum.",
+        "Ausformulierung": "instrumentum"
+    },
+    "171": {
+        "Abkuerzung": "inhabil.",
+        "Ausformulierung": "inhabilitas"
+    },
+    "172": {
+        "Abkuerzung": "i. p. i.",
+        "Ausformulierung": "in partibus infidelium"
+    },
+    "173": {
+        "Abkuerzung": "general.",
+        "Ausformulierung": "generalis"
+    },
+    "174": {
+        "Abkuerzung": "fratern.",
+        "Ausformulierung": "fraternitas"
+    },
+    "175": {
+        "Abkuerzung": "episcop.",
+        "Ausformulierung": "episcopalis"
+    },
+    "176": {
+        "Abkuerzung": "ep. etc.",
+        "Ausformulierung": "episcopus, prepositus, decanus et canonici"
+    },
+    "177": {
+        "Abkuerzung": "diiudic.",
+        "Ausformulierung": "diiudicare"
+    },
+    "178": {
+        "Abkuerzung": "correct.",
+        "Ausformulierung": "corrector"
+    },
+    "179": {
+        "Abkuerzung": "conthor.",
+        "Ausformulierung": "conthoralis"
+    },
+    "180": {
+        "Abkuerzung": "concord.",
+        "Ausformulierung": "concordare"
+    },
+    "181": {
+        "Abkuerzung": "concess.",
+        "Ausformulierung": "concessio"
+    },
+    "182": {
+        "Abkuerzung": "complem.",
+        "Ausformulierung": "complementum"
+    },
+    "183": {
+        "Abkuerzung": "commiss.",
+        "Ausformulierung": "commissio"
+    },
+    "184": {
+        "Abkuerzung": "collect.",
+        "Ausformulierung": "collector"
+    },
+    "185": {
+        "Abkuerzung": "cathedr.",
+        "Ausformulierung": "cathedralis"
+    },
+    "186": {
+        "Abkuerzung": "camerar.",
+        "Ausformulierung": "camerarius"
+    },
+    "187": {
+        "Abkuerzung": "c. r. p.",
+        "Ausformulierung": "cum reservatione prebende"
+    },
+    "188": {
+        "Abkuerzung": "benefic.",
+        "Ausformulierung": "beneficiatus"
+    },
+    "189": {
+        "Abkuerzung": "archiep.",
+        "Ausformulierung": "archiepiscopus"
+    },
+    "190": {
+        "Abkuerzung": "ap. sed.",
+        "Ausformulierung": "apostolica sedes"
+    },
+    "191": {
+        "Abkuerzung": "adiudic.",
+        "Ausformulierung": "adiudicare"
+    },
+    "192": {
+        "Abkuerzung": "Trident",
+        "Ausformulierung": "Tridentinus"
+    },
+    "193": {
+        "Abkuerzung": "Traiect",
+        "Ausformulierung": "Traiectensis"
+    },
+    "194": {
+        "Abkuerzung": "Tergest",
+        "Ausformulierung": "Tergestinus"
+    },
+    "195": {
+        "Abkuerzung": "Sleswic",
+        "Ausformulierung": "Sleswicensis"
+    },
+    "196": {
+        "Abkuerzung": "Sambien",
+        "Ausformulierung": "Sambiensis"
+    },
+    "197": {
+        "Abkuerzung": "Roskild",
+        "Ausformulierung": "Roskildensis"
+    },
+    "198": {
+        "Abkuerzung": "Pomezan",
+        "Ausformulierung": "Pomezaniensis"
+    },
+    "199": {
+        "Abkuerzung": "Gneznen",
+        "Ausformulierung": "Gneznensis"
+    },
+    "200": {
+        "Abkuerzung": "Frising",
+        "Ausformulierung": "Frisingensis"
+    },
+    "201": {
+        "Abkuerzung": "Bamberg",
+        "Ausformulierung": "Bambergensis"
+    },
+    "202": {
+        "Abkuerzung": "Aquileg",
+        "Ausformulierung": "Aquilegensis"
+    },
+    "203": {
+        "Abkuerzung": "transf.",
+        "Ausformulierung": "transferre"
+    },
+    "204": {
+        "Abkuerzung": "tabell.",
+        "Ausformulierung": "tabellionatus"
+    },
+    "205": {
+        "Abkuerzung": "suprad.",
+        "Ausformulierung": "supradictus"
+    },
+    "206": {
+        "Abkuerzung": "statut.",
+        "Ausformulierung": "statuta/um"
+    },
+    "207": {
+        "Abkuerzung": "solemn.",
+        "Ausformulierung": "solemnis"
+    },
+    "208": {
+        "Abkuerzung": "singul.",
+        "Ausformulierung": "singuli"
+    },
+    "209": {
+        "Abkuerzung": "servit.",
+        "Ausformulierung": "servitium"
+    },
+    "210": {
+        "Abkuerzung": "sepult.",
+        "Ausformulierung": "sepultura"
+    },
+    "211": {
+        "Abkuerzung": "secret.",
+        "Ausformulierung": "secretarius"
+    },
+    "212": {
+        "Abkuerzung": "scolar.",
+        "Ausformulierung": "scolaris"
+    },
+    "213": {
+        "Abkuerzung": "remitt.",
+        "Ausformulierung": "remittere"
+    },
+    "214": {
+        "Abkuerzung": "remiss.",
+        "Ausformulierung": "remissio"
+    },
+    "215": {
+        "Abkuerzung": "provin.",
+        "Ausformulierung": "provincia "
+    },
+    "216": {
+        "Abkuerzung": "procur.",
+        "Ausformulierung": "procurator"
+    },
+    "217": {
+        "Abkuerzung": "proced.",
+        "Ausformulierung": "procedere "
+    },
+    "218": {
+        "Abkuerzung": "privil.",
+        "Ausformulierung": "privilegium"
+    },
+    "219": {
+        "Abkuerzung": "privat.",
+        "Ausformulierung": "privatio "
+    },
+    "220": {
+        "Abkuerzung": "primar.",
+        "Ausformulierung": "primarius"
+    },
+    "221": {
+        "Abkuerzung": "prerog.",
+        "Ausformulierung": "prerogativa"
+    },
+    "222": {
+        "Abkuerzung": "predic.",
+        "Ausformulierung": "predicare"
+    },
+    "223": {
+        "Abkuerzung": "predec.",
+        "Ausformulierung": "predecessor"
+    },
+    "224": {
+        "Abkuerzung": "potest.",
+        "Ausformulierung": "potestas"
+    },
+    "225": {
+        "Abkuerzung": "pontif.",
+        "Ausformulierung": "pontificalis"
+    },
+    "226": {
+        "Abkuerzung": "pertin.",
+        "Ausformulierung": "pertinere"
+    },
+    "227": {
+        "Abkuerzung": "perpet.",
+        "Ausformulierung": "perpetuus"
+    },
+    "228": {
+        "Abkuerzung": "percip.",
+        "Ausformulierung": "percipere"
+    },
+    "229": {
+        "Abkuerzung": "pauper.",
+        "Ausformulierung": "pauper (dekliniert)"
+    },
+    "230": {
+        "Abkuerzung": "paroch.",
+        "Ausformulierung": "parochia"
+    },
+    "231": {
+        "Abkuerzung": "opidan.",
+        "Ausformulierung": "opidanus"
+    },
+    "232": {
+        "Abkuerzung": "nuncup.",
+        "Ausformulierung": "nuncupatus"
+    },
+    "233": {
+        "Abkuerzung": "monial.",
+        "Ausformulierung": "monialis"
+    },
+    "234": {
+        "Abkuerzung": "monast.",
+        "Ausformulierung": "monasterium"
+    },
+    "235": {
+        "Abkuerzung": "monach.",
+        "Ausformulierung": "monachus"
+    },
+    "236": {
+        "Abkuerzung": "m. arg.",
+        "Ausformulierung": "marca argenti"
+    },
+    "237": {
+        "Abkuerzung": "licent.",
+        "Ausformulierung": "licentiatus"
+    },
+    "238": {
+        "Abkuerzung": "laical.",
+        "Ausformulierung": "laicalis"
+    },
+    "239": {
+        "Abkuerzung": "iurisd.",
+        "Ausformulierung": "iurisdictio"
+    },
+    "240": {
+        "Abkuerzung": "insign.",
+        "Ausformulierung": "insignia"
+    },
+    "241": {
+        "Abkuerzung": "inquir.",
+        "Ausformulierung": "inquirere"
+    },
+    "242": {
+        "Abkuerzung": "in man.",
+        "Ausformulierung": "in manibus"
+    },
+    "243": {
+        "Abkuerzung": "ingred.",
+        "Ausformulierung": "ingredi "
+    },
+    "244": {
+        "Abkuerzung": "incomp.",
+        "Ausformulierung": "incompatibilitas"
+    },
+    "245": {
+        "Abkuerzung": "filial.",
+        "Ausformulierung": "filialis"
+    },
+    "246": {
+        "Abkuerzung": "facult.",
+        "Ausformulierung": "facultas"
+    },
+    "247": {
+        "Abkuerzung": "except.",
+        "Ausformulierung": "exceptus "
+    },
+    "248": {
+        "Abkuerzung": "elemos.",
+        "Ausformulierung": "elemosina/elemosinaria "
+    },
+    "249": {
+        "Abkuerzung": "eccles.",
+        "Ausformulierung": "ecclesiasticus"
+    },
+    "250": {
+        "Abkuerzung": "divers.",
+        "Ausformulierung": "diversus"
+    },
+    "251": {
+        "Abkuerzung": "diacon.",
+        "Ausformulierung": "diaconatus"
+    },
+    "252": {
+        "Abkuerzung": "depend.",
+        "Ausformulierung": "dependere"
+    },
+    "253": {
+        "Abkuerzung": "defect.",
+        "Ausformulierung": "defectus"
+    },
+    "254": {
+        "Abkuerzung": "decern.",
+        "Ausformulierung": "decernere"
+    },
+    "255": {
+        "Abkuerzung": "custod.",
+        "Ausformulierung": "custodia"
+    },
+    "256": {
+        "Abkuerzung": "coniug.",
+        "Ausformulierung": "coniugatus"
+    },
+    "257": {
+        "Abkuerzung": "confer.",
+        "Ausformulierung": "conferre"
+    },
+    "258": {
+        "Abkuerzung": "condit.",
+        "Ausformulierung": "conditio"
+    },
+    "259": {
+        "Abkuerzung": "concil.",
+        "Ausformulierung": "concilium"
+    },
+    "260": {
+        "Abkuerzung": "conced.",
+        "Ausformulierung": "concedere "
+    },
+    "261": {
+        "Abkuerzung": "compon.",
+        "Ausformulierung": "componere"
+    },
+    "262": {
+        "Abkuerzung": "compet.",
+        "Ausformulierung": "competenter"
+    },
+    "263": {
+        "Abkuerzung": "compat.",
+        "Ausformulierung": "compatibilis"
+    },
+    "264": {
+        "Abkuerzung": "commut.",
+        "Ausformulierung": "commutatio"
+    },
+    "265": {
+        "Abkuerzung": "commor.",
+        "Ausformulierung": "commorans"
+    },
+    "266": {
+        "Abkuerzung": "colleg.",
+        "Ausformulierung": "collegiata"
+    },
+    "267": {
+        "Abkuerzung": "celebr.",
+        "Ausformulierung": "celebrare"
+    },
+    "268": {
+        "Abkuerzung": "cassat.",
+        "Ausformulierung": "cassatio"
+    },
+    "269": {
+        "Abkuerzung": "cantor.",
+        "Ausformulierung": "cantoria"
+    },
+    "270": {
+        "Abkuerzung": "beneff.",
+        "Ausformulierung": "beneficia"
+    },
+    "271": {
+        "Abkuerzung": " Bened.",
+        "Ausformulierung": "Benedictus"
+    },
+    "272": {
+        "Abkuerzung": "baccal.",
+        "Ausformulierung": "baccalaureus"
+    },
+    "273": {
+        "Abkuerzung": "bacall.",
+        "Ausformulierung": "bacallaureus"
+    },
+    "274": {
+        "Abkuerzung": "archid.",
+        "Ausformulierung": "archidiaconus"
+    },
+    "275": {
+        "Abkuerzung": "aepisc.",
+        "Ausformulierung": "archiepiscopalis"
+    },
+    "276": {
+        "Abkuerzung": "absolv.",
+        "Ausformulierung": "absolvere "
+    },
+    "277": {
+        "Abkuerzung": "abbrev.",
+        "Ausformulierung": "litterarum apostolicarum abbreviator"
+    },
+    "278": {
+        "Abkuerzung": "Zwerin",
+        "Ausformulierung": "Zwerinensis"
+    },
+    "279": {
+        "Abkuerzung": "Wormat",
+        "Ausformulierung": "Wormatiensis"
+    },
+    "280": {
+        "Abkuerzung": "Verden",
+        "Ausformulierung": "Verdensis"
+    },
+    "281": {
+        "Abkuerzung": "Trever",
+        "Ausformulierung": "Treverensis"
+    },
+    "282": {
+        "Abkuerzung": "Tarbat",
+        "Ausformulierung": "Tarbatensis"
+    },
+    "283": {
+        "Abkuerzung": "Spiren",
+        "Ausformulierung": "Spirensis"
+    },
+    "284": {
+        "Abkuerzung": "Seccov",
+        "Ausformulierung": "Seccoviensis"
+    },
+    "285": {
+        "Abkuerzung": "Poznan",
+        "Ausformulierung": "Poznaniensis"
+    },
+    "286": {
+        "Abkuerzung": "Olomuc",
+        "Ausformulierung": "Olomucensis"
+    },
+    "287": {
+        "Abkuerzung": "Monast",
+        "Ausformulierung": "Monasteriensis"
+    },
+    "288": {
+        "Abkuerzung": "Misnen",
+        "Ausformulierung": "Misnensis"
+    },
+    "289": {
+        "Abkuerzung": "Minden",
+        "Ausformulierung": "Mindensis"
+    },
+    "290": {
+        "Abkuerzung": "Magunt",
+        "Ausformulierung": "Maguntinensis"
+    },
+    "291": {
+        "Abkuerzung": "Lavant",
+        "Ausformulierung": "Lavantinensis"
+    },
+    "292": {
+        "Abkuerzung": "Lausan",
+        "Ausformulierung": "Lausanensis"
+    },
+    "293": {
+        "Abkuerzung": "Laibac",
+        "Ausformulierung": "Laibacensis"
+    },
+    "294": {
+        "Abkuerzung": "Herbip",
+        "Ausformulierung": "Herbipolensis"
+    },
+    "295": {
+        "Abkuerzung": "Eistet",
+        "Ausformulierung": "Eistetensis"
+    },
+    "296": {
+        "Abkuerzung": "Cracov",
+        "Ausformulierung": "Cracoviensis"
+    },
+    "297": {
+        "Abkuerzung": "Brixin",
+        "Ausformulierung": "Brixinensis"
+    },
+    "298": {
+        "Abkuerzung": "Bremen",
+        "Ausformulierung": "Bremensis"
+    },
+    "299": {
+        "Abkuerzung": "August",
+        "Ausformulierung": "Augustensis"
+    },
+    "300": {
+        "Abkuerzung": "Argent",
+        "Ausformulierung": "Argentinensis"
+    },
+    "301": {
+        "Abkuerzung": "vicar.",
+        "Ausformulierung": "vicaria"
+    },
+    "302": {
+        "Abkuerzung": "vacat.",
+        "Ausformulierung": "vacaturus"
+    },
+    "303": {
+        "Abkuerzung": "theol.",
+        "Ausformulierung": "theologia"
+    },
+    "304": {
+        "Abkuerzung": "spect.",
+        "Ausformulierung": "spectare, spectans"
+    },
+    "305": {
+        "Abkuerzung": "solit.",
+        "Ausformulierung": "solitus"
+    },
+    "306": {
+        "Abkuerzung": "secul.",
+        "Ausformulierung": "secularis"
+    },
+    "307": {
+        "Abkuerzung": "scult.",
+        "Ausformulierung": "scultetus"
+    },
+    "308": {
+        "Abkuerzung": "Roman.",
+        "Ausformulierung": "Romanus"
+    },
+    "309": {
+        "Abkuerzung": "Rom.  ",
+        "Ausformulierung": "Romanus"
+    },
+    "310": {
+        "Abkuerzung": "retin.",
+        "Ausformulierung": "retinere"
+    },
+    "311": {
+        "Abkuerzung": "renen.",
+        "Ausformulierung": "r(h)enensis (fl.)"
+    },
+    "312": {
+        "Abkuerzung": "reman.",
+        "Ausformulierung": "remanere"
+    },
+    "313": {
+        "Abkuerzung": "refer.",
+        "Ausformulierung": "referendarius"
+    },
+    "314": {
+        "Abkuerzung": "recip.",
+        "Ausformulierung": "recipere"
+    },
+    "315": {
+        "Abkuerzung": "quond.",
+        "Ausformulierung": "quondam"
+    },
+    "316": {
+        "Abkuerzung": "presb.",
+        "Ausformulierung": "presbiter"
+    },
+    "317": {
+        "Abkuerzung": "pecun.",
+        "Ausformulierung": "pecunia"
+    },
+    "318": {
+        "Abkuerzung": "palat.",
+        "Ausformulierung": "palatium"
+    },
+    "319": {
+        "Abkuerzung": "o.s.a.",
+        "Ausformulierung": "obligatio super annata"
+    },
+    "320": {
+        "Abkuerzung": "oppid.",
+        "Ausformulierung": "op(p)idanus"
+    },
+    "321": {
+        "Abkuerzung": "obtin.",
+        "Ausformulierung": "obtinere"
+    },
+    "322": {
+        "Abkuerzung": "notar.",
+        "Ausformulierung": "notarius "
+    },
+    "323": {
+        "Abkuerzung": "maior.",
+        "Ausformulierung": "maior (ungekürzt, dekl.)"
+    },
+    "324": {
+        "Abkuerzung": "limin.",
+        "Ausformulierung": "limina (appl.)"
+    },
+    "325": {
+        "Abkuerzung": "iuram.",
+        "Ausformulierung": "iuramentum"
+    },
+    "326": {
+        "Abkuerzung": "instr.",
+        "Ausformulierung": "instrumentum"
+    },
+    "327": {
+        "Abkuerzung": "inhab.",
+        "Ausformulierung": "inhabilitas"
+    },
+    "328": {
+        "Abkuerzung": "infer.",
+        "Ausformulierung": "inferior"
+    },
+    "329": {
+        "Abkuerzung": "indeb.",
+        "Ausformulierung": "indebite"
+    },
+    "330": {
+        "Abkuerzung": "immed.",
+        "Ausformulierung": "immediatus"
+    },
+    "331": {
+        "Abkuerzung": "ieiun.",
+        "Ausformulierung": "ieiunium"
+    },
+    "332": {
+        "Abkuerzung": "guard.",
+        "Ausformulierung": "guardianus"
+    },
+    "333": {
+        "Abkuerzung": "gener.",
+        "Ausformulierung": "generalis"
+    },
+    "334": {
+        "Abkuerzung": "fruct.",
+        "Ausformulierung": "fructus"
+    },
+    "335": {
+        "Abkuerzung": "fratr.",
+        "Ausformulierung": "frater (dekliniert)"
+    },
+    "336": {
+        "Abkuerzung": "fragm.",
+        "Ausformulierung": "fragmentum"
+    },
+    "337": {
+        "Abkuerzung": "fidel.",
+        "Ausformulierung": "fidelitas"
+    },
+    "338": {
+        "Abkuerzung": "f. gr.",
+        "Ausformulierung": "fit gratia "
+    },
+    "339": {
+        "Abkuerzung": "exist.",
+        "Ausformulierung": "existere"
+    },
+    "340": {
+        "Abkuerzung": "exerc.",
+        "Ausformulierung": "exercere"
+    },
+    "341": {
+        "Abkuerzung": "evang.",
+        "Ausformulierung": "evangelista"
+    },
+    "342": {
+        "Abkuerzung": "episc.",
+        "Ausformulierung": "episcopalis"
+    },
+    "343": {
+        "Abkuerzung": "elect.",
+        "Ausformulierung": "electio"
+    },
+    "344": {
+        "Abkuerzung": "dotat.",
+        "Ausformulierung": "dotatio"
+    },
+    "345": {
+        "Abkuerzung": "divin.",
+        "Ausformulierung": "divinus"
+    },
+    "346": {
+        "Abkuerzung": "detin.",
+        "Ausformulierung": "detinere"
+    },
+    "347": {
+        "Abkuerzung": "desup.",
+        "Ausformulierung": "desuper"
+    },
+    "348": {
+        "Abkuerzung": "cubic.",
+        "Ausformulierung": "cubicularius"
+    },
+    "349": {
+        "Abkuerzung": "civit.",
+        "Ausformulierung": "civitas"
+    },
+    "350": {
+        "Abkuerzung": "cimit.",
+        "Ausformulierung": "cimiterium"
+    },
+    "351": {
+        "Abkuerzung": "capel.",
+        "Ausformulierung": "capella"
+    },
+    "352": {
+        "Abkuerzung": "camer.",
+        "Ausformulierung": "camerarius"
+    },
+    "353": {
+        "Abkuerzung": "Barth.",
+        "Ausformulierung": "Bartholomeus"
+    },
+    "354": {
+        "Abkuerzung": "baron.",
+        "Ausformulierung": "baronia"
+    },
+    "355": {
+        "Abkuerzung": "bacal.",
+        "Ausformulierung": "bacalaureus"
+    },
+    "356": {
+        "Abkuerzung": "audit.",
+        "Ausformulierung": "auditor causarum sacri palatii apostolici"
+    },
+    "357": {
+        "Abkuerzung": "artic.",
+        "Ausformulierung": "articulus  "
+    },
+    "358": {
+        "Abkuerzung": "armig.",
+        "Ausformulierung": "armiger"
+    },
+    "359": {
+        "Abkuerzung": "april.",
+        "Ausformulierung": "aprilis"
+    },
+    "360": {
+        "Abkuerzung": "apost.",
+        "Ausformulierung": "apostolicus"
+    },
+    "361": {
+        "Abkuerzung": "Apost.",
+        "Ausformulierung": "Apostolus"
+    },
+    "362": {
+        "Abkuerzung": "annat.",
+        "Ausformulierung": "annata"
+    },
+    "363": {
+        "Abkuerzung": "affin.",
+        "Ausformulierung": "affinitas"
+    },
+    "364": {
+        "Abkuerzung": "adhes.",
+        "Ausformulierung": "adhesio"
+    },
+    "365": {
+        "Abkuerzung": "adher.",
+        "Ausformulierung": "adherens; adherentes"
+    },
+    "366": {
+        "Abkuerzung": "accip.",
+        "Ausformulierung": "accipere"
+    },
+    "367": {
+        "Abkuerzung": "abbam.",
+        "Ausformulierung": "abbatissam"
+    },
+    "368": {
+        "Abkuerzung": "Sedun",
+        "Ausformulierung": "Sedunensis"
+    },
+    "369": {
+        "Abkuerzung": "Rigen",
+        "Ausformulierung": "Rigensis"
+    },
+    "370": {
+        "Abkuerzung": "Reval",
+        "Ausformulierung": "Revaliensis"
+    },
+    "371": {
+        "Abkuerzung": "Patav",
+        "Ausformulierung": "Pataviensis"
+    },
+    "372": {
+        "Abkuerzung": "Meten",
+        "Ausformulierung": "Metensis"
+    },
+    "373": {
+        "Abkuerzung": "Lubuc",
+        "Ausformulierung": "Lubucensis"
+    },
+    "374": {
+        "Abkuerzung": "Lubic",
+        "Ausformulierung": "Lubicensis"
+    },
+    "375": {
+        "Abkuerzung": "Curon",
+        "Ausformulierung": "Curoniensis"
+    },
+    "376": {
+        "Abkuerzung": "Colon",
+        "Ausformulierung": "Coloniensis"
+    },
+    "377": {
+        "Abkuerzung": "Chiem",
+        "Ausformulierung": "Chiemensis"
+    },
+    "378": {
+        "Abkuerzung": "Camin",
+        "Ausformulierung": "Caminensis"
+    },
+    "379": {
+        "Abkuerzung": "Basil",
+        "Ausformulierung": "Basileensis"
+    },
+    "380": {
+        "Abkuerzung": "vulg.",
+        "Ausformulierung": "vulgariter"
+    },
+    "381": {
+        "Abkuerzung": "virg.",
+        "Ausformulierung": "virgo"
+    },
+    "382": {
+        "Abkuerzung": "univ.",
+        "Ausformulierung": "universitas"
+    },
+    "383": {
+        "Abkuerzung": "unac.",
+        "Ausformulierung": "unacum"
+    },
+    "384": {
+        "Abkuerzung": "thes.",
+        "Ausformulierung": "thesaurarius"
+    },
+    "385": {
+        "Abkuerzung": "term.",
+        "Ausformulierung": "terminus"
+    },
+    "386": {
+        "Abkuerzung": "solv.",
+        "Ausformulierung": "solvere"
+    },
+    "387": {
+        "Abkuerzung": "sing.",
+        "Ausformulierung": "singuli"
+    },
+    "388": {
+        "Abkuerzung": "sign.",
+        "Ausformulierung": "(sola) signatura"
+    },
+    "389": {
+        "Abkuerzung": "sept.",
+        "Ausformulierung": "september"
+    },
+    "390": {
+        "Abkuerzung": "sent.",
+        "Ausformulierung": "sententia"
+    },
+    "391": {
+        "Abkuerzung": "secr.",
+        "Ausformulierung": "secretarius"
+    },
+    "392": {
+        "Abkuerzung": "scr. ",
+        "Ausformulierung": "scriptus "
+    },
+    "393": {
+        "Abkuerzung": "scil.",
+        "Ausformulierung": "scilicet"
+    },
+    "394": {
+        "Abkuerzung": "rest.",
+        "Ausformulierung": "restitutio"
+    },
+    "395": {
+        "Abkuerzung": "resp.",
+        "Ausformulierung": "respective"
+    },
+    "396": {
+        "Abkuerzung": "redd.",
+        "Ausformulierung": "redditus"
+    },
+    "397": {
+        "Abkuerzung": "rect.",
+        "Ausformulierung": "rector"
+    },
+    "398": {
+        "Abkuerzung": "R. R.",
+        "Ausformulierung": "Romanorum Rex"
+    },
+    "399": {
+        "Abkuerzung": "R. e.",
+        "Ausformulierung": "Romana Ecclesia"
+    },
+    "400": {
+        "Abkuerzung": "R. E.",
+        "Ausformulierung": "Romana Ecclesia"
+    },
+    "401": {
+        "Abkuerzung": "r. b.",
+        "Ausformulierung": "restitutio bulle"
+    },
+    "402": {
+        "Abkuerzung": "quib.",
+        "Ausformulierung": "quibus"
+    },
+    "403": {
+        "Abkuerzung": "prim.",
+        "Ausformulierung": "primarius"
+    },
+    "404": {
+        "Abkuerzung": "prep.",
+        "Ausformulierung": "prepositus"
+    },
+    "405": {
+        "Abkuerzung": "prec.",
+        "Ausformulierung": "preces"
+    },
+    "406": {
+        "Abkuerzung": "pont.",
+        "Ausformulierung": "pontificalis"
+    },
+    "407": {
+        "Abkuerzung": "pleb.",
+        "Ausformulierung": "plebanus"
+    },
+    "408": {
+        "Abkuerzung": "perp.",
+        "Ausformulierung": "perpetuus"
+    },
+    "409": {
+        "Abkuerzung": "perc.",
+        "Ausformulierung": "percipere"
+    },
+    "410": {
+        "Abkuerzung": "pens.",
+        "Ausformulierung": "pensio"
+    },
+    "411": {
+        "Abkuerzung": "p. o.",
+        "Ausformulierung": "per obitum"
+    },
+    "412": {
+        "Abkuerzung": "omn. ",
+        "Ausformulierung": "omnes"
+    },
+    "413": {
+        "Abkuerzung": "nunt.",
+        "Ausformulierung": "nuntius"
+    },
+    "414": {
+        "Abkuerzung": "nunc.",
+        "Ausformulierung": "nuncupatus"
+    },
+    "415": {
+        "Abkuerzung": "n. o.",
+        "Ausformulierung": "non obstante/obstantibus (als Ablativus absolutus)"
+    },
+    "416": {
+        "Abkuerzung": "mort.",
+        "Ausformulierung": "mortis"
+    },
+    "417": {
+        "Abkuerzung": "merc.",
+        "Ausformulierung": "mercator"
+    },
+    "418": {
+        "Abkuerzung": "marc.",
+        "Ausformulierung": "marca"
+    },
+    "419": {
+        "Abkuerzung": "litt.",
+        "Ausformulierung": "littere"
+    },
+    "420": {
+        "Abkuerzung": "libr.",
+        "Ausformulierung": "libra"
+    },
+    "421": {
+        "Abkuerzung": "lect.",
+        "Ausformulierung": "lector"
+    },
+    "422": {
+        "Abkuerzung": "l. b.",
+        "Ausformulierung": "lectio bulle"
+    },
+    "423": {
+        "Abkuerzung": "karl.",
+        "Ausformulierung": "karlinus"
+    },
+    "424": {
+        "Abkuerzung": "i. m.",
+        "Ausformulierung": "intra muros"
+    },
+    "425": {
+        "Abkuerzung": "grad.",
+        "Ausformulierung": "gradus"
+    },
+    "426": {
+        "Abkuerzung": "flor.",
+        "Ausformulierung": "florenus"
+    },
+    "427": {
+        "Abkuerzung": "febr.",
+        "Ausformulierung": "februarius"
+    },
+    "428": {
+        "Abkuerzung": "fact.",
+        "Ausformulierung": "factus"
+    },
+    "429": {
+        "Abkuerzung": "exig.",
+        "Ausformulierung": "exigere"
+    },
+    "430": {
+        "Abkuerzung": "evoc.",
+        "Ausformulierung": "evocare"
+    },
+    "431": {
+        "Abkuerzung": "erig.",
+        "Ausformulierung": "erigere"
+    },
+    "432": {
+        "Abkuerzung": "elig.",
+        "Ausformulierung": "eligere"
+    },
+    "433": {
+        "Abkuerzung": "eccl.",
+        "Ausformulierung": "ecclesia"
+    },
+    "434": {
+        "Abkuerzung": "e. t.",
+        "Ausformulierung": "extra tempora"
+    },
+    "435": {
+        "Abkuerzung": "e. m.",
+        "Ausformulierung": "extra muros"
+    },
+    "436": {
+        "Abkuerzung": "doct.",
+        "Ausformulierung": "doctor"
+    },
+    "437": {
+        "Abkuerzung": "dioc.",
+        "Ausformulierung": "diocesis"
+    },
+    "438": {
+        "Abkuerzung": "dign.",
+        "Ausformulierung": "dignitas"
+    },
+    "439": {
+        "Abkuerzung": "diff.",
+        "Ausformulierung": "diffinitivus"
+    },
+    "440": {
+        "Abkuerzung": "dict.",
+        "Ausformulierung": "dictus "
+    },
+    "441": {
+        "Abkuerzung": "diac.",
+        "Ausformulierung": "diaconus"
+    },
+    "442": {
+        "Abkuerzung": "decr.",
+        "Ausformulierung": "decretum"
+    },
+    "443": {
+        "Abkuerzung": "decb.",
+        "Ausformulierung": "december"
+    },
+    "444": {
+        "Abkuerzung": "d. d.",
+        "Ausformulierung": "de dato/data"
+    },
+    "445": {
+        "Abkuerzung": "cust.",
+        "Ausformulierung": "custos"
+    },
+    "446": {
+        "Abkuerzung": "corp.",
+        "Ausformulierung": "corpus"
+    },
+    "447": {
+        "Abkuerzung": "conv.",
+        "Ausformulierung": "conventus"
+    },
+    "448": {
+        "Abkuerzung": "comp.",
+        "Ausformulierung": "competenter"
+    },
+    "449": {
+        "Abkuerzung": "Clem.",
+        "Ausformulierung": "Clemens"
+    },
+    "450": {
+        "Abkuerzung": "cess.",
+        "Ausformulierung": "cessio"
+    },
+    "451": {
+        "Abkuerzung": "caus.",
+        "Ausformulierung": "causa"
+    },
+    "452": {
+        "Abkuerzung": "cath.",
+        "Ausformulierung": "catholicus "
+    },
+    "453": {
+        "Abkuerzung": "card.",
+        "Ausformulierung": "cardinalis"
+    },
+    "454": {
+        "Abkuerzung": "capn.",
+        "Ausformulierung": "capellania"
+    },
+    "455": {
+        "Abkuerzung": "cant.",
+        "Ausformulierung": "cantor"
+    },
+    "456": {
+        "Abkuerzung": "Bapt.",
+        "Ausformulierung": "Baptista "
+    },
+    "457": {
+        "Abkuerzung": "b. m.",
+        "Ausformulierung": "bone memorie"
+    },
+    "458": {
+        "Abkuerzung": "auct.",
+        "Ausformulierung": "auctoritas"
+    },
+    "459": {
+        "Abkuerzung": "asad.",
+        "Ausformulierung": "apud sedem apostolicam defunctus"
+    },
+    "460": {
+        "Abkuerzung": "appl.",
+        "Ausformulierung": "apostoli (Plural)"
+    },
+    "461": {
+        "Abkuerzung": "acol.",
+        "Ausformulierung": "acolitus"
+    },
+    "462": {
+        "Abkuerzung": "abbr.",
+        "Ausformulierung": "litterarum apostolicarum abbreviator"
+    },
+    "463": {
+        "Abkuerzung": "abbe.",
+        "Ausformulierung": "abbatisse"
+    },
+    "464": {
+        "Abkuerzung": "abba.",
+        "Ausformulierung": "abbatissa"
+    },
+    "465": {
+        "Abkuerzung": "Wien",
+        "Ausformulierung": "Viennensis"
+    },
+    "466": {
+        "Abkuerzung": "Warm",
+        "Ausformulierung": "Warmiensis"
+    },
+    "467": {
+        "Abkuerzung": "Prag",
+        "Ausformulierung": "Pragensis"
+    },
+    "468": {
+        "Abkuerzung": "Osil",
+        "Ausformulierung": "Osiliensis"
+    },
+    "469": {
+        "Abkuerzung": "Leod",
+        "Ausformulierung": "Leodiensis"
+    },
+    "470": {
+        "Abkuerzung": "Gurc",
+        "Ausformulierung": "Gurcensis"
+    },
+    "471": {
+        "Abkuerzung": "Culm",
+        "Ausformulierung": "Culmensis"
+    },
+    "472": {
+        "Abkuerzung": "vid.",
+        "Ausformulierung": "vidua"
+    },
+    "473": {
+        "Abkuerzung": "vic.",
+        "Ausformulierung": "vicarius"
+    },
+    "474": {
+        "Abkuerzung": "Ung.",
+        "Ausformulierung": "Ungaricalis (fl.)"
+    },
+    "475": {
+        "Abkuerzung": "Tur.",
+        "Ausformulierung": "Turonensis"
+    },
+    "476": {
+        "Abkuerzung": "tab.",
+        "Ausformulierung": "tabellionatus"
+    },
+    "477": {
+        "Abkuerzung": "sen.",
+        "Ausformulierung": "senior"
+    },
+    "478": {
+        "Abkuerzung": "sed.",
+        "Ausformulierung": "sedes"
+    },
+    "479": {
+        "Abkuerzung": "sec.",
+        "Ausformulierung": "secularis"
+    },
+    "480": {
+        "Abkuerzung": "rot.",
+        "Ausformulierung": "rotulus"
+    },
+    "481": {
+        "Abkuerzung": "rem.",
+        "Ausformulierung": "remissio"
+    },
+    "482": {
+        "Abkuerzung": "red.",
+        "Ausformulierung": "red(d)itus"
+    },
+    "483": {
+        "Abkuerzung": "rec.",
+        "Ausformulierung": "recipere"
+    },
+    "484": {
+        "Abkuerzung": "r.  ",
+        "Ausformulierung": "reservatio"
+    },
+    "485": {
+        "Abkuerzung": "pot.",
+        "Ausformulierung": "potestas"
+    },
+    "486": {
+        "Abkuerzung": "pec.",
+        "Ausformulierung": "pecunia"
+    },
+    "487": {
+        "Abkuerzung": "pal.",
+        "Ausformulierung": "palatium"
+    },
+    "488": {
+        "Abkuerzung": "p.m.",
+        "Ausformulierung": "per manus"
+    },
+    "489": {
+        "Abkuerzung": "opp.",
+        "Ausformulierung": "oppidum"
+    },
+    "490": {
+        "Abkuerzung": "off.",
+        "Ausformulierung": "officium"
+    },
+    "491": {
+        "Abkuerzung": "occ.",
+        "Ausformulierung": "occupare"
+    },
+    "492": {
+        "Abkuerzung": "oct.",
+        "Ausformulierung": "october"
+    },
+    "493": {
+        "Abkuerzung": "obt.",
+        "Ausformulierung": "obtinere"
+    },
+    "494": {
+        "Abkuerzung": "obs.",
+        "Ausformulierung": "observantia"
+    },
+    "495": {
+        "Abkuerzung": "nov.",
+        "Ausformulierung": "november"
+    },
+    "496": {
+        "Abkuerzung": "nob.",
+        "Ausformulierung": "nobilis"
+    },
+    "497": {
+        "Abkuerzung": "nat.",
+        "Ausformulierung": "natalis (def.)"
+    },
+    "498": {
+        "Abkuerzung": "mun.",
+        "Ausformulierung": "munus"
+    },
+    "499": {
+        "Abkuerzung": "mul.",
+        "Ausformulierung": "mulier"
+    },
+    "500": {
+        "Abkuerzung": "man.",
+        "Ausformulierung": "manus "
+    },
+    "501": {
+        "Abkuerzung": "mag.",
+        "Ausformulierung": "magister"
+    },
+    "502": {
+        "Abkuerzung": "lit.",
+        "Ausformulierung": "lite/litis"
+    },
+    "503": {
+        "Abkuerzung": "len.",
+        "Ausformulierung": "lenitas"
+    },
+    "504": {
+        "Abkuerzung": "leg.",
+        "Ausformulierung": "leges"
+    },
+    "505": {
+        "Abkuerzung": "iur.",
+        "Ausformulierung": "iuris (usw.)"
+    },
+    "506": {
+        "Abkuerzung": "iul.",
+        "Ausformulierung": "iulius"
+    },
+    "507": {
+        "Abkuerzung": "iud.",
+        "Ausformulierung": "iudex"
+    },
+    "508": {
+        "Abkuerzung": "inf.",
+        "Ausformulierung": "inferior"
+    },
+    "509": {
+        "Abkuerzung": "ian.",
+        "Ausformulierung": "ianuarius"
+    },
+    "510": {
+        "Abkuerzung": "hon.",
+        "Ausformulierung": "honoris"
+    },
+    "511": {
+        "Abkuerzung": "hab.",
+        "Ausformulierung": "habere"
+    },
+    "512": {
+        "Abkuerzung": "fac.",
+        "Ausformulierung": "facultas"
+    },
+    "513": {
+        "Abkuerzung": "epp.",
+        "Ausformulierung": "episcopi"
+    },
+    "514": {
+        "Abkuerzung": "dot.",
+        "Ausformulierung": "dotare"
+    },
+    "515": {
+        "Abkuerzung": "dic.",
+        "Ausformulierung": "dicere"
+    },
+    "516": {
+        "Abkuerzung": "den.",
+        "Ausformulierung": "denarius"
+    },
+    "517": {
+        "Abkuerzung": "def.",
+        "Ausformulierung": "defectus"
+    },
+    "518": {
+        "Abkuerzung": "cur.",
+        "Ausformulierung": "curia ohne Zusatz: Romana curia"
+    },
+    "519": {
+        "Abkuerzung": "cam.",
+        "Ausformulierung": "camera (ohne Zusatz: apostolica)"
+    },
+    "520": {
+        "Abkuerzung": "bon.",
+        "Ausformulierung": "bononiensis"
+    },
+    "521": {
+        "Abkuerzung": "bol.",
+        "Ausformulierung": "bolendinus"
+    },
+    "522": {
+        "Abkuerzung": "ben.",
+        "Ausformulierung": "beneficium"
+    },
+    "523": {
+        "Abkuerzung": "bar.",
+        "Ausformulierung": "baro"
+    },
+    "524": {
+        "Abkuerzung": "bac.",
+        "Ausformulierung": "baccalaureus"
+    },
+    "525": {
+        "Abkuerzung": "aug.",
+        "Ausformulierung": "augustus"
+    },
+    "526": {
+        "Abkuerzung": "aud.",
+        "Ausformulierung": "auditor causarum sacri palatii apostolici"
+    },
+    "527": {
+        "Abkuerzung": "arg.",
+        "Ausformulierung": "argentum"
+    },
+    "528": {
+        "Abkuerzung": "apr.",
+        "Ausformulierung": "aprilis"
+    },
+    "529": {
+        "Abkuerzung": "apl.",
+        "Ausformulierung": "apostolus"
+    },
+    "530": {
+        "Abkuerzung": "ann.",
+        "Ausformulierung": "annuus"
+    },
+    "531": {
+        "Abkuerzung": "alt.",
+        "Ausformulierung": "altare"
+    },
+    "532": {
+        "Abkuerzung": "aff.",
+        "Ausformulierung": "affinitas"
+    },
+    "533": {
+        "Abkuerzung": "aep.",
+        "Ausformulierung": "archiepiscopus"
+    },
+    "534": {
+        "Abkuerzung": "adh.",
+        "Ausformulierung": "adherens; adherentes"
+    },
+    "535": {
+        "Abkuerzung": "adc.",
+        "Ausformulierung": "auri de camera (fl. vel duc.)"
+    },
+    "536": {
+        "Abkuerzung": "abb.",
+        "Ausformulierung": "abbas"
+    },
+    "537": {
+        "Abkuerzung": "Cur",
+        "Ausformulierung": "Curiensis"
+    },
+    "538": {
+        "Abkuerzung": "ux.",
+        "Ausformulierung": "uxor"
+    },
+    "539": {
+        "Abkuerzung": "ss.",
+        "Ausformulierung": "sancti (Plural)"
+    },
+    "540": {
+        "Abkuerzung": "SS.",
+        "Ausformulierung": "sancti (Plural)"
+    },
+    "541": {
+        "Abkuerzung": "pr.",
+        "Ausformulierung": "proprius"
+    },
+    "542": {
+        "Abkuerzung": "op.",
+        "Ausformulierung": "op(p)idum"
+    },
+    "543": {
+        "Abkuerzung": "ob.",
+        "Ausformulierung": "obitus"
+    },
+    "544": {
+        "Abkuerzung": "id.",
+        "Ausformulierung": "identisch"
+    },
+    "545": {
+        "Abkuerzung": "fr.",
+        "Ausformulierung": "frater"
+    },
+    "546": {
+        "Abkuerzung": "fl.",
+        "Ausformulierung": "florenus"
+    },
+    "547": {
+        "Abkuerzung": "ev.",
+        "Ausformulierung": "evangelista"
+    },
+    "548": {
+        "Abkuerzung": "et.",
+        "Ausformulierung": "etas"
+    },
+    "549": {
+        "Abkuerzung": "ep.",
+        "Ausformulierung": "episcopus"
+    },
+    "550": {
+        "Abkuerzung": "ed.",
+        "Ausformulierung": "ediert "
+    },
+    "551": {
+        "Abkuerzung": "dd.",
+        "Ausformulierung": "dicti (Plural)"
+    },
+    "552": {
+        "Abkuerzung": "cf.",
+        "Ausformulierung": "confer"
+    },
+    "553": {
+        "Abkuerzung": "ca.",
+        "Ausformulierung": "circa"
+    },
+    "554": {
+        "Abkuerzung": "bb.",
+        "Ausformulierung": "beati (Plural)"
+    },
+    "555": {
+        "Abkuerzung": "ap.",
+        "Ausformulierung": "apostolicus"
+    },
+    "556": {
+        "Abkuerzung": "Ap.",
+        "Ausformulierung": "Apostolus"
+    },
+    "557": {
+        "Abkuerzung": "an.",
+        "Ausformulierung": "annus"
+    },
+    "558": {
+        "Abkuerzung": "T.",
+        "Ausformulierung": "Turonensis"
+    },
+    "559": {
+        "Abkuerzung": "n.",
+        "Ausformulierung": "non"
+    },
+    "560": {
+        "Abkuerzung": "k.",
+        "Ausformulierung": "korrigiert"
+    }
+}

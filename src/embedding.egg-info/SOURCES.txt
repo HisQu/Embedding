@@ -1,0 +1,14 @@
+README.md
+pyproject.toml
+src/embedding.egg-info/PKG-INFO
+src/embedding.egg-info/SOURCES.txt
+src/embedding.egg-info/dependency_links.txt
+src/embedding.egg-info/requires.txt
+src/embedding.egg-info/top_level.txt
+src/scripts/lemma_embedding.py
+src/scripts/lemma_similarity_search.py
+src/scripts/retrieve_top_examples.py
+src/scripts/search_classes.py
+src/scripts/selection_logic.py
+src/scripts/sentence_embedding.py
+src/scripts/sentence_similarity_search.py
