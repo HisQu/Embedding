@@ -7,11 +7,11 @@ import pandas as pd
 import re
 from pathlib import Path
 
-# Use the same directory structure as lemma_embedding.py
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
-DATA_RG_JSON_DIR = DATA_DIR / "rg_json"
 DATA_META_DIR = DATA_DIR / "meta"
+
+from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, update_regest_raw, RegestRawInDB
 
 def abk_korrigieren(abk_list: list[tuple[str, str]]) -> list[tuple[str, str]]:
     '''
@@ -103,66 +103,47 @@ def punkte_einfuegen(unresolved_text: str, resolved_text: str) -> str:
             word_list += [word]
     return resolved_text
 
-def abk_ersetzen(input_path: Path, output_path: Path):
+
+def resolve_text_with_abbreviations(text: str, abk_data: dict) -> str:
     '''
-    Formuliert eindeutige Abkürzungen in der eingegebenen Regeste aus.
-    Hierfür wird ./data/meta/eindeutigeAbk.json verwendet
-    '''
-    meta_dir = DATA_META_DIR
+    Resolves abbreviations in a single text string.
     
-    with open(meta_dir / 'eindeutigeAbk.json', "r", encoding="utf-8") as abk_json:
-        abk_data = json.load(abk_json)
-
-    with open(input_path, 'r', encoding="utf-8") as rg:
-        rg_data = json.load(rg)
-
-    rg_keys = list(rg_data.keys())
-
-    for key in rg_keys:
-        rg_data[key]['header']['resolved_text'] = rg_data[key]['header']['text'].replace(".", "")
-
-        if 'subentries' in rg_data[key]:
-            key_subentries = list(rg_data[key]['subentries'])
-        else: key_subentries = []
-
-        for subentry in key_subentries:
-            rg_data[key]['subentries'][subentry]['resolved_text'] = rg_data[key]['subentries'][subentry]['text'].replace(".", "")
-
-        for abk in abk_data:
-            abk_kurz = r'\b' + abk_data[abk]['Abkuerzung'] + r'\b'
-            abk_lang = abk_data[abk]['Ausformulierung']
-
-            rg_data[key]['header']['resolved_text'] = re.sub(
-                abk_kurz.replace(".", ""),
-                abk_lang,
-                rg_data[key]['header']['resolved_text'],
-                flags=re.IGNORECASE)
-
-            for subentry in key_subentries:
-                rg_data[key]['subentries'][subentry]['resolved_text'] = re.sub(
-                    abk_kurz.replace(".", ""),
-                    abk_lang,
-                    rg_data[key]['subentries'][subentry]['resolved_text'],
-                    flags=re.IGNORECASE)
-
-        rg_data[key]['header']['resolved_text'] = punkte_einfuegen(
-            rg_data[key]['header']['text'], rg_data[key]['header']['resolved_text'])
-
-        for subentry in key_subentries:
-            rg_data[key]['subentries'][subentry]['resolved_text'] = punkte_einfuegen(
-                rg_data[key]['subentries'][subentry]['text'],
-                rg_data[key]['subentries'][subentry]['resolved_text'])
-
-    with open(output_path, "w", encoding="utf-8") as rg_ausform:
-        json.dump(rg_data, rg_ausform, ensure_ascii=False, indent=4)
-
-def resolve_abbreviations_for_all_rg():
-    '''
-    Ersetzt die Abkürzungen in allen Regesten
-    '''
-    rg_json_dir = DATA_RG_JSON_DIR
+    Args:
+        text (str): The original text with abbreviations
+        abk_data (dict): Dictionary containing abbreviation mappings
     
-    # First ensure abbreviations dictionary exists
+    Returns:
+        str: Text with abbreviations resolved
+    '''
+    # Logic copied from abk_ersetzen function
+    resolved_text = text.replace(".", "")
+    
+    for abk in abk_data:
+        abk_kurz = r'\b' + abk_data[abk]['Abkuerzung'] + r'\b'
+        abk_lang = abk_data[abk]['Ausformulierung']
+        
+        resolved_text = re.sub(
+            abk_kurz.replace(".", ""),
+            abk_lang,
+            resolved_text,
+            flags=re.IGNORECASE
+        )
+    
+    return punkte_einfuegen(text, resolved_text)
+
+async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
+    '''
+    Resolves abbreviations for a single regest in MongoDB.
+    Adds resolved_header and resolved_subentries fields if not present.
+    
+    Args:
+        regest_id (str): The regest ID to process
+        
+    Returns:
+        bool: True if successful, False otherwise
+    '''
+    
+    # Load abbreviations dictionary
     meta_dir = DATA_META_DIR
     abk_file = meta_dir / 'eindeutigeAbk.json'
     
@@ -170,12 +151,76 @@ def resolve_abbreviations_for_all_rg():
         print("--> Creating abbreviations dictionary...")
         abk_finden()
     
-    for i in range(1, 11):
-        input_path = rg_json_dir / f'rg{i}.json'
-        output_path = rg_json_dir / f'rg{i}.json'
-        if input_path.exists():
-            abk_ersetzen(input_path, output_path)
-            print(f"✅ Resolved abbreviations in rg{i}")
+    with open(abk_file, "r", encoding="utf-8") as abk_json:
+        abk_data = json.load(abk_json)
+    
+    regest = await get_regest_raw_by_regest_id(regest_id)
+    if not regest:
+        print(f"Regest {regest_id} not found in MongoDB")
+        return False
+    
+    # Check if already resolved
+    if  (hasattr(regest, 'resolved_header') and regest.resolved_header and
+        hasattr(regest, 'resolved_subentries') and regest.resolved_subentries):
+        print(f"Regest {regest_id} already has resolved fields")
+        return True
+    
+    # Resolve header
+    resolved_header = resolve_text_with_abbreviations(regest.header, abk_data)
+    
+    # Resolve subentries
+    resolved_subentries = []
+    for subentry in regest.subentries:
+        resolved_subentries.append(resolve_text_with_abbreviations(subentry, abk_data))
+    
+    # Update MongoDB with resolved fields
+    updates = {
+        'resolved_header': resolved_header,
+        'resolved_subentries': resolved_subentries
+    }
+    
+    success = await update_regest_raw(regest.mongo_id, updates)
+    if success:
+        print(f"Resolved abbreviations for regest {regest_id}")
+    else:
+        print(f"Failed to update regest {regest_id}")
+    
+    return success
+
+
+async def resolve_abbreviations_for_regest_list_mongodb(regest_ids: list[str]) -> dict:
+    '''
+    Resolves abbreviations for a list of regests in MongoDB.
+    
+    Args:
+        regest_ids (List[str]): List of regest IDs to process
+        
+    Returns:
+        dict: Summary of results
+    '''
+    
+    results = {"success": 0, "failed": 0, "already_resolved": 0}
+    
+    for regest_id in regest_ids:
+        try:
+            success = await resolve_regest_abbreviations_mongodb(regest_id)
+            if success:
+                results["success"] += 1
+            else:
+                results["failed"] += 1
+        except Exception as e:
+            print(f"Error processing {regest_id}: {e}")
+            results["failed"] += 1
+    
+    return results
 
 if __name__ == "__main__":
-    resolve_abbreviations_for_all_rg()
+    import asyncio
+    
+    async def main():
+    
+        # Example usage, might change id to a valid one
+        result = await resolve_regest_abbreviations_mongodb("10100001")
+        print(f"Result: {result}")
+        
+    asyncio.run(main())
