@@ -19,11 +19,7 @@ from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
-RG_JSON_DIR = PROJECT_ROOT / "RG_data" / "rg_json"
-SCRIPTS_DIR = PROJECT_ROOT / "RG_data" / "scripts"
-
 DATA_DIR = PROJECT_ROOT / "data"
-DATA_RG_JSON_DIR = DATA_DIR / "rg_json"
 DATA_META_DIR = DATA_DIR / "meta"
 
 from embedding.resolve_abbreviations import resolve_abbreviations_for_regest_list_mongodb
@@ -41,7 +37,7 @@ def padding(i: int, digit: int) -> str:
     return str(i)
 
 # TODO: this should be a MongoDBAPI function
-async def get_all_regests_mongodb() -> list[dict[str, Any]]:
+async def fetch_all_regests() -> list[dict[str, Any]]:
     '''
     Get all regests from MongoDB.
     
@@ -58,7 +54,7 @@ async def get_all_regests_mongodb() -> list[dict[str, Any]]:
     regests = await cursor.to_list(length=None)
     return regests
 
-async def ensure_abbreviations_resolved_mongodb(regest_ids: list[str], resolved: bool) -> bool:
+async def ensure_abbreviations_resolved(regest_ids: list[str], resolved: bool) -> bool:
     '''
     Ensure that abbreviations are resolved for the given regests if needed.
     
@@ -104,7 +100,7 @@ async def ensure_abbreviations_resolved_mongodb(regest_ids: list[str], resolved:
     
     return True
 
-def get_text_from_regest_mongodb(regest_doc: dict[str, Any], resolved: bool) -> str:
+def get_text_from_regest(regest_doc: dict[str, Any], resolved: bool) -> str:
     '''
     Extract the appropriate text from a MongoDB regest document.
     
@@ -131,7 +127,7 @@ def get_text_from_regest_mongodb(regest_doc: dict[str, Any], resolved: bool) -> 
     
     return full_text.strip()
 
-async def embed_regest_mongodb(model: SentenceTransformer, model_name: str, resolved: bool = True):
+async def embed_regest(model: SentenceTransformer, model_name: str, resolved: bool = True):
     '''
     Embeds all regests from MongoDB using the specified model.
     
@@ -162,12 +158,12 @@ async def embed_regest_mongodb(model: SentenceTransformer, model_name: str, reso
 
     
     print("--> Fetching all regests from MongoDB...")
-    regests = await get_all_regests_mongodb()
+    regests = await fetch_all_regests()
     print(f"Found {len(regests)} regests in database")
 
     # Ensure abbreviations are resolved if needed
     regest_ids = [regest_doc['id'] for regest_doc in regests]
-    await ensure_abbreviations_resolved_mongodb(regest_ids, resolved)
+    await ensure_abbreviations_resolved(regest_ids, resolved)
 
     # Filter out regests that are already embedded
     regests_to_embed = []
@@ -201,9 +197,9 @@ async def embed_regest_mongodb(model: SentenceTransformer, model_name: str, reso
             num_subentries = len(subentries) if subentries else 0
             
             # Embed main entry (header + all subentries combined)
-            full_text = get_text_from_regest_mongodb(regest_doc, resolved)
+            full_text = get_text_from_regest(regest_doc, resolved)
             if full_text.strip():
-                vector = model.encode(str(full_text))
+                vector = model.encode(str(full_text), show_progress_bar=False)
                 vector = normalize(
                     np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
                 
@@ -222,7 +218,7 @@ async def embed_regest_mongodb(model: SentenceTransformer, model_name: str, reso
                             # Combine header with individual subentry
                             subentry_full_text = header_text + " " + subentry_text
                             
-                            sub_vector = model.encode(str(subentry_full_text))
+                            sub_vector = model.encode(str(subentry_full_text), show_progress_bar=False)
                             sub_vector = normalize(
                                 np.array(sub_vector).reshape(1, -1), axis=1, norm='l2'
                             ).astype('float32')
@@ -256,40 +252,38 @@ async def embed_regest_mongodb(model: SentenceTransformer, model_name: str, reso
     print(f"   - Index saved to: {index_path}")
 
 # sample usage
-# embed_regest([3], SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
+# await embed_regest_mongodb(SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
 
 if __name__ == "__main__":
     import asyncio
     async def main():
 
-        models_to_process = [
-            {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
-            {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
-            {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
-            {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
-            {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
-            {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'},
-            {'id': 'thenlper/gte-large', 'name': 'gte-large'}
-        ]
-        print("===== ERSTELLE EMBEDDING-INDIZES =====")
-        
-        await embed_regest_mongodb(SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
+        await embed_regest(SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
 
-        # RG_LIST = [3]
+        # models_to_process = [
+        #     {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
+        #     {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
+        #     {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
+        #     {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
+        #     {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
+        #     {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'},
+        #     {'id': 'thenlper/gte-large', 'name': 'gte-large'}
+        # ]
+        # print("===== ERSTELLE EMBEDDING-INDIZES =====")
+
         # for model_info in models_to_process:
         #     print(f"\n--- Verarbeite Modell: {model_info['name']} ---")
         #     try:
         #         start = time.time()
         #         model = SentenceTransformer(model_info['id'])
         #         embed_regest(
-        #             rg_list=RG_LIST,
         #             model=model, 
         #             model_name=model_info['name'], 
         #             resolved=True
         #         )
         #         end = time.time()
         #         duration = end - start
-        #         print(f"Embedded RG Volumes in {duration:2f} seconds.")
+        #         print(f"Embedded Regest-Data in {duration:2f} seconds.")
         #     except Exception as e:
         #         print(f"!! Fehler bei der Verarbeitung von Modell {model_info['id']}: {e}")
 

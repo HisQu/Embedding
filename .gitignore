@@ -26,3 +26,4 @@ __pycache__/
 rg*.json
 *.egg-info/
 RG_embedded/
+insert_mongo.py
