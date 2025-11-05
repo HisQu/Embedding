@@ -1,6 +1,6 @@
 # Table of contents
 - [Table of contents](#table-of-contents)
-- [Installations](#installations)
+- [Introduction](#introduction)
 - [Using embed\_rg()](#using-embed_rg)
 - [Using retrieve\_top\_similar\_ids()](#using-retrieve_top_similar_ids)
   - [retrieve\_top\_similar\_ids\_dict()](#retrieve_top_similar_ids_dict)
@@ -8,15 +8,8 @@
   - [retrieve\_top\_similar\_ids\_to\_sentence\_dict()](#retrieve_top_similar_ids_to_sentence_dict)
 - [Selection\_logic()](#selection_logic)
 
-# Installations
-You need to install the requirements before using the methods provided
-by this repository. You may do this by running the setup_env.bat file
-(only possible on windows) or by activating a virtual
-environment and running 
-```
-pip install -r requirements.txt
-```
-in you terminal.
+# Introduction
+
 
 # Using embed_rg()
 embed_rg takes a list of rg volumes, embeds the individual entries
@@ -128,6 +121,29 @@ In the first selection level each sublemma, beginning with the longest
 has the chance to contribute its single best hit as long as the list
 does not exceed the specified length. In case multiple sublemmas point
 to the same lemma the higher similarity score is kept.
+
+In case fewer than n hits were collected in level 1 the remaining slots
+are filled with the top candidates generated in level 2:
+Each candidate is scored based on the sum of len(sublemma) x similarity
+score across all sublemmas that retrieved them. The 2nd level
+prioritizes hits that were called by multiple sublemmas.
+
+ausführlicher
+
+selection_logic() generates a list containing the top n similarity
+hits for a set of queries and their adjacent top hits in a two step
+selection procedure.
+
+Selection_logic() is able to take multiple queries which each have
+their own set of top hits and evaluates the importance of each hit
+based on its score as well as the amount of times it was found and the
+importance of the sublemmas that found them.
+
+In the first selection level each sublemma, beginning with the longest
+has the chance to contribute its single best hit as long as the list
+does not exceed the specified length. In case multiple sublemmas point
+to the same lemma the higher similarity score is kept. The first level
+prioritizes the best hits that were found by the longer sublemmas.
 
 In case fewer than n hits were collected in level 1 the remaining slots
 are filled with the top candidates generated in level 2:

@@ -1,6 +1,6 @@
 '''
-This module provides quality of life features for embedding regest
-volumes. It is to use embed_rg() for embeding regests
+This module provides a method for embedding volumes of the Repertorium
+Germanicum. 
 '''
 import json
 import sys
@@ -33,20 +33,21 @@ def padding(i: int, digit: int) -> str:
 def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
              model_name: str, resolved: bool = True):
     '''
-    Embeds the regest volumes spezified in rg_list with the given
+    Embeds the regest volumes spezified in the rg_list with the given
     embedding model and stores the result in a FAISS vector store in
     './RG_embedded'.
 
-    If a volume is already embedded, it wont be embedded again.
+    If a volume is already embedded, it won't be embedded again.
     
     Args:
-        space (list[int]):
+        rg_list (list[int]):
             List of IDs to embed. If None, all records are embedded.
             Example: space = [3] will embed record set rg3.
         model (SentenceTransformer):
             Used to embed the individual entries.
         model_name (str):
-            The name of the embedding model to use.
+            (Shortened) name of the embedding model. Will be used to
+            name the corresponding vectorstore
         resolved (bool, optional):
             If True, uses the version of the regests with expanded
             abbreviations.
@@ -56,7 +57,7 @@ def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
     Creates a document in './RG_embedded', that contains the embedded
     individual entries. If this document exists already the method
     embeds and then adds volumes that have not been in the vectorstore
-    so far. All vectors are L2-normalized to length 1
+    so far. All vectors are L2-normalized to length 1.
     '''
     RG_EMBEDDED_DIR.mkdir(exist_ok=True)
 
@@ -64,6 +65,7 @@ def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
         res = 'resolved'
     else: res = 'unresolved'
 
+    # Vector store name: <model_name>_<res>
     index_path = RG_EMBEDDED_DIR / f'{model_name}_{res}'
 
     if index_path.exists():
@@ -73,7 +75,7 @@ def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
         index = faiss.IndexFlatIP(d)
         index = faiss.IndexIDMap(index)
 
-    # all_ids contains all vector manually given ids in the index
+    # all_ids contains all manually given vector ids in the index
     all_ids = faiss.vector_to_array(index.id_map)
 
     if rg_list is None:
@@ -120,6 +122,7 @@ def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
             for j, key in enumerate(rg_keys):
                 if 'subentries' in rg_data[key]:
                     key_subentries = list(rg_data[key]['subentries'])
+                    # Embeds <header_text>+<subentry_text> for all subentries
                     for k, subentry in enumerate(key_subentries):
                         full_text = rg_data[key]['header'][text] + rg_data[key]["subentries"][subentry][text]
                         vector = model.encode(str(full_text))

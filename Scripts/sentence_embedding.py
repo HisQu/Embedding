@@ -1,5 +1,8 @@
 '''
-This module provides embedding functionalities
+This module provides embedding functionalities for texts or similar
+data structures.
+Splitting the data in chunks should happen upstream as the ideal
+splitting method is highly dependend on the data.
 '''
 
 import sys
@@ -17,7 +20,16 @@ def embed_data(
     index_path: Path
 ):
     '''
-    text
+    Embeds the data using the model and stores the embeddings in a
+    faiss vector store at the given path.
+    If a vectorstore already exists at index_path, the data will be
+    appended to it.
+    
+    :args:
+    - data (list[str]): Each string will be embedded and added to the
+    store
+    - model (SentenceTransformer): Will be used to embed the data
+    - index_path (Path): Vectorstore will be generated at this position
     '''
     if index_path.exists():
         index = faiss.read_index(str(index_path))
@@ -27,10 +39,14 @@ def embed_data(
         index = faiss.IndexFlatIP(d)
         index = faiss.IndexIDMap(index)
     
-
-    all_ids_list = faiss.vector_to_array(index.id_map)
+    # Contains all ids within the vectorstore
+    all_ids_list= faiss.vector_to_array(index.id_map)
     all_ids_list = list(map(int, all_ids_list))
     len_data = len(data)
+
+    # If vectorstore is empty, all ids will be given an id that is
+    # equal to their position in the data, else their position is
+    # max(all_ids_list) + their position in the data
     if all_ids_list == []:
         i = 0
     else:
@@ -39,6 +55,7 @@ def embed_data(
         vector = model.encode(data[key])
         vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
         ids = np.array([int(key + i)], dtype=np.int64)
+        # Adds each embedded input with a manually given id
         index.add_with_ids(vector, ids)
         progress = (key + 1) / len_data
         bar_length = 50
@@ -57,6 +74,6 @@ def embed_data(
 
 if __name__ == "__main__":
     # Sample usage
-    TEXT_LIST = ["I have a car", "I love sunshine", "Tommorow I will be going to the swimming pool", "You are cooking",]
+    TEXT_LIST = ["I have a car", "I love sunshine", "Tommorow I will be going to the swimming pool", "You are cooking"]
     INDEX_PATH = PROJECT_ROOT / 'sentence_store'
     embed_data(TEXT_LIST, SentenceTransformer('all-mpnet-base-v2'), INDEX_PATH)

@@ -41,19 +41,37 @@ def get_query_info_list(
     all_ids_list: list[int],
     id_to_pos: dict[int, int]
 ) -> list[QueryInfo]:
-    '''text'''
+    '''
+    Generates a list of QueryInfos. Each QueryInfo contains the ID,
+    vectorstore position and length of a sublemma of the query lemma.
+
+    :args:
+    - input_id (str): ID of the query lemma
+    - all_ids_list (list[int]): Contains all manually given IDs in the
+    vectorstore
+    - id_to_pos (dict[int]): Assigns each ID its index position
+    
+    :returns:
+    list[QueryInfos]
+    '''
     query_info_list: list[QueryInfo] = []
+
+    # List of the ids of all sublemmas of the query lemma
     query_sublemma_ids = [
         stored_id for stored_id in all_ids_list
         if str(stored_id).startswith(input_id)
     ]
+
     rg_data = get_rg_data(input_id)
     query_header_text = rg_data.get(input_id, {}).get('header', {}).get('text', '')
+
+    # Looks at each sublemma ID
     for sl_id in query_sublemma_ids:
+        # pos is the vector store position
         pos = id_to_pos.get(sl_id)
         if pos is not None:
-            # Rekonstruiert den Schlüssel, um den Text des Sublemmas in der JSON zu finden.
-            if str(sl_id)[-3:] !='000':
+            # Reconstructs the key to find the subentries JSON position.
+            if str(sl_id)[-3:] !='000': # Skips headers
                 subentry_key = str(sl_id)[-3:].lstrip('0')
                 subentry_text = rg_data.get(input_id, {}).get('subentries', {}).get(subentry_key, {}).get('text', '')
                 full_text = str(query_header_text + subentry_text)
@@ -65,14 +83,25 @@ def get_vectorstore_selector(
     space: list[str]|None, all_ids_list: list[int]
     ) -> faiss.IDSelectorArray:
     '''
-    Schränkt den Suchraum ein: Wir wollen nur die Regesten, 
-    deren Lemma-IDs im 'space'-Parameter definiert sind durchsuchen.
-    Die Zeile `str(sl_id)[:-3]` wandelt dafür eine lange Sublemma-ID
-    (z.B. 10100001001) in ihre kurze Lemma-ID ('10100001') um.
+    Restricts the search space: As we are only interested in entries
+    that are specified within the 'space' parameter, we only need to
+    search a part of the vector store.
+    
+    :args:
+    - space (list[str]|None): list of vector_ids we want to look at.
+    If space = None all ids within the vector store will be searched.
+    - all_ids_list (list[int]): list of all manually given ids in the
+    vectorstore.
+    
+    :returns:
+    faiss.IDSelectorArray
+    Contains all ids from the index that should be looked at.
     '''
     if space is None:
         subset_ids = [sl_id for sl_id in all_ids_list]
     else:
+        # subset_ids contains the subentries of all the lemmas specified
+        # in space.
         space_prefixes = set(space)
         subset_ids = [sl_id for sl_id in all_ids_list if str(sl_id)[:-3] in space_prefixes]
     return faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
@@ -84,9 +113,23 @@ def lemma_search(
     search_space: list[str]|None = None
     ) -> list[tuple[str, float]]:
     '''
-    Fülltext
+    Takes a lemma id and performs a similarity search on a vectorstore.
+    Searches hits for each sublemma and selects the top n hits via a
+    selection logic.
+    
+    :args:
+    - input_id (str): lemma id, needs to be in the vectorstore
+    If not: try sentence_search instead
+    - index_path (Path): Path to the vectorstore
+    - n (int): number of hits to return
+    - search_space (list[str]|None): Ids within the store that
+    should be looked at
+    
+    :returns:
+    list[tuple[str, float]]
+    Each tuple contains a found lemma and its similarity score
     '''
-    # Loads the embedded embedding_data
+    # Loads the embedded data
     if not index_path.exists():
         raise FileNotFoundError(
             f"Index-file not found under: {index_path}\n"
@@ -99,14 +142,16 @@ def lemma_search(
     all_ids_list= list(map(int, all_ids_list))
     id_to_pos = {id_val: i for i, id_val in enumerate(all_ids_list)}
 
-    if int(input_id + '000') not in all_ids_list:
+    # Checks whether the volume needs to be reembedded
+    if int(input_id + '001') not in all_ids_list:
         if is_valid_rg_id(input_id):
             raise ValueError(
                 f'ID {input_id} ist eine valide ID aber nicht im vector store enthalten. Versuche rg{int(input_id[1:3])} zu embedden.')
         else:
             raise ValueError(
                 f'ID {input_id} scheint keine valide ID zu sein.')
-    
+
+    # Generating a vectorstore selector containing all ids that should be looked at
     selector = get_vectorstore_selector(search_space, all_ids_list)
 
     # Now we are creating a query_info_list, which contains information
@@ -117,8 +162,12 @@ def lemma_search(
         str(stored_id) for stored_id in all_ids_list
         if str(stored_id).startswith(input_id)
     ]
-    results_per_query = retrieve_top_n_ids(sublemma_ids, index, n, selector)
-    res = selection_logic(input_id, query_info_list, results_per_query, n*5)
+
+    # Searches for results for each of the query lemmas subentries
+    results_per_query = retrieve_top_n_ids(sublemma_ids, index, n * 5, selector)
+
+    # Selects the top n hits for the query lemma out of the subentry results
+    res = selection_logic(input_id, query_info_list, results_per_query, n)
 
     return res.get_result()[:n]
 

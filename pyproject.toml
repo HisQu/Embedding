@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "embeddings"
+version = "0.1.0"
+description = "Provides sentence embedding and similarity search"
+readme = "README.md"
+requires-python = ">=3.13.3"
+dependencies = [
+  "sentence_transformers",
+  "scikit-learn",
+  "faiss-cpu",
+  "numpy",
+  "pandas"
+]
+
+[tool.setup]
+venv-dir = "venv"
+create-dirs = ["RG_embedded"]
+
+[tool.git]
+init-submodules = true
+submodules = [
+  { name = "RG_data", branch = "feature/resolving_abr", remote = "origin" }
+]

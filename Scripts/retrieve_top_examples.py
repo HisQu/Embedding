@@ -17,8 +17,24 @@ def retrieve_top_n_ids(
     '''
     Retrieve_top_n performs an index.search on the given index and
     returns the n most similar vectors to the search_vector.
+    
+    :args:
+    - list_input_ids (list[str]): List of ids for which to perform the
+    similarity search
+    - index (faiss.IndexIDMap): Index on which to perform the search
+    - n (int): Number of hits to return
+    - selector (faiss.IDSelectorArray): Contains a subset of the
+    vectorstore, from which the hits should be selected
+    
+    :returns:
+    list[Results]
+    Contains the found ids and their similarity score for each of the
+    input_ids
     '''
+    # List of all Ids from within the vectorstore
     all_ids_list: list[float] = faiss.vector_to_array(index.id_map).tolist()
+
+    # Assigns each Id its position in the vectorstore
     id_to_pos = {int(id_val): i for i, id_val in enumerate(all_ids_list)}
 
     for id_ in list_input_ids:
@@ -26,6 +42,7 @@ def retrieve_top_n_ids(
             raise ValueError(
                 f'ID {id_} is not in the vector store.')
 
+    # Performs index.search for all input_ids
     positions = [id_to_pos.get(int(id_)) for id_ in list_input_ids]
     inner_index = index.index
     search_vectors = np.array([inner_index.reconstruct(pos) for pos in positions])
@@ -34,8 +51,10 @@ def retrieve_top_n_ids(
     distances, ids = index.search(search_vectors, k=n, params=params)
 
     results_per_query: list[Results] = []
+    # Generates Results object for each of the input_ids
     for i, id_ in enumerate(list_input_ids):
         results_per_query.append(Results(id_))
+        # Looks at each of the ids found by the id_
         for j, neighbor_id in enumerate(ids[i]):
             # Filtering out hits that are part of our inquiry 
             if neighbor_id != -1 and str(neighbor_id) not in list_input_ids:
