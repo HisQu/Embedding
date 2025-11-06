@@ -77,6 +77,7 @@ async def ensure_abbreviations_resolved(regest_ids: list[str], resolved: bool) -
         try:
             regest = await get_regest_raw_by_regest_id(regest_id)
             if regest and not (hasattr(regest, 'resolved_header') and regest.resolved_header):
+                print(f"Abbreviation resolution needed.")
                 needs_resolving = True
         except Exception as e:
             print(f"Warning: Could not check regest {regest_id}: {e}")

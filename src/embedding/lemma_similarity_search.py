@@ -8,10 +8,9 @@ import os
 from pathlib import Path
 import time
 import numpy as np
-from .import selection_logic
+from .selection_logic import selection_logic
 from .search_classes import QueryInfo
 from .retrieve_top_examples import retrieve_top_n_ids
-from .selection_logic import selection_logic
 import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id
 

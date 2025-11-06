@@ -9,7 +9,7 @@ import time
 import faiss
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
-from retrieve_top_examples import retrieve_top_n_ids
+from .retrieve_top_examples import retrieve_top_n_ids
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 

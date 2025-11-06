@@ -4,7 +4,7 @@ Please consult the tutorial on how to implement your own implementing
 selection_logic in case you are interested in that.
 '''
 
-from search_classes import QueryInfo, Results, CandidatePool
+from .search_classes import QueryInfo, Results, CandidatePool
 
 def selection_logic(
     input_id: str,
