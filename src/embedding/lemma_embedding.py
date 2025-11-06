@@ -171,8 +171,8 @@ async def embed_regest(model: SentenceTransformer, model_name: str, resolved: bo
         regest_id = regest_doc['id']
         
         # Check if this regest (with main entry) is already embedded
-        main_vector_id = int(regest_id + '000')
-        if main_vector_id not in existing_ids:
+        first_subentry_id = int(regest_id + '001')
+        if first_subentry_id not in existing_ids:
             regests_to_embed.append(regest_doc)
     
     if not regests_to_embed:
@@ -194,57 +194,41 @@ async def embed_regest(model: SentenceTransformer, model_name: str, resolved: bo
             if resolved and 'resolved_subentries' in regest_doc:
                 subentries = regest_doc['resolved_subentries']
             
-            num_subentries = len(subentries) if subentries else 0
+            header_text = regest_doc.get('resolved_header' if resolved else 'header', '')
             
-            # Embed main entry (header + all subentries combined)
-            full_text = get_text_from_regest(regest_doc, resolved)
-            if full_text.strip():
-                vector = model.encode(str(full_text), show_progress_bar=False)
-                vector = normalize(
-                    np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
-                
-                # Main entry ID (e.g., 10300001000)
-                # No padding needed since '000' is fixed for main entries
-                main_id = np.array([int(regest_id + '000')], dtype=np.int64)
-                index.add_with_ids(vector, main_id)
-                embedded_count += 1
-                
-                # Embed individual subentries if they exist
-                if num_subentries > 0:
-                    header_text = regest_doc.get('resolved_header' if resolved else 'header', '')
+            for k, subentry_text in enumerate(subentries):
+                if subentry_text.strip():
+                    # Combine header with individual subentry
+                    subentry_full_text = header_text + " " + subentry_text
                     
-                    for k, subentry_text in enumerate(subentries):
-                        if subentry_text.strip():
-                            # Combine header with individual subentry
-                            subentry_full_text = header_text + " " + subentry_text
-                            
-                            sub_vector = model.encode(str(subentry_full_text), show_progress_bar=False)
-                            sub_vector = normalize(
-                                np.array(sub_vector).reshape(1, -1), axis=1, norm='l2'
-                            ).astype('float32')
-                            
-                            # Subentry ID (e.g., 10300001001, 10300001002, etc.)
-                            subentry_id = np.array([int(regest_id + padding(k + 1, 3))], dtype=np.int64)
-                            index.add_with_ids(sub_vector, subentry_id)
-                            embedded_count += 1
+                    sub_vector = model.encode(str(subentry_full_text), show_progress_bar=False)
+                    sub_vector = normalize(
+                        np.array(sub_vector).reshape(1, -1), axis=1, norm='l2'
+                    ).astype('float32')
+                    
+                    # Subentry ID (e.g., 10300001001, 10300001002, etc.)
+                    subentry_id = np.array([int(regest_id + padding(k + 1, 3))], dtype=np.int64)
+                    index.add_with_ids(sub_vector, subentry_id)
+                    embedded_count += 1
         
         except Exception as e:
             print(f"Error embedding regest {regest_id}: {e}")
             continue
 
-    progress = (i + 1) / total_regests
-    bar_length = 50
-    filled_length = int(bar_length * progress)
-    bar = '█' * filled_length + '-' * (bar_length - filled_length)
-    
-    # Progress text shows current progress and embedded vectors count
-    progress_text = f'MongoDB Embedding: |{bar}| {progress:.1%} ({i + 1}/{total_regests} regests) | Vectors: {embedded_count}'
-    print(progress_text, end='\r')
-    sys.stdout.flush()
+        progress = (i + 1) / total_regests
+        bar_length = 50
+        filled_length = int(bar_length * progress)
+        bar = '█' * filled_length + '-' * (bar_length - filled_length)
+        
+        # Progress text shows current progress and embedded vectors count
+        progress_text = f'MongoDB Embedding: |{bar}| {progress:.1%} ({i + 1}/{total_regests} regests) | Vectors: {embedded_count}'
+        print(progress_text, end='\r')
+        sys.stdout.flush()
 
     
     # Save the final index
     faiss.write_index(index, str(index_path))
+    print()
     
     print(f"\nEmbedding completed.")
     print(f"   - Processed regests: {len(regests_to_embed)}")
