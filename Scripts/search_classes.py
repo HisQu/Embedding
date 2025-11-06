@@ -31,10 +31,11 @@ class Results:
         self.results_list: list[Hit] = []
         self.lemma_id = id_
 
-    def add_result(self, new_hit: Hit):
+    def add_result(self, lemma_id: str, score: float):
         '''
         Appends a Hit to the results_list.
         '''
+        new_hit = Hit(lemma_id, score)
         self.results_list.append(new_hit)
 
     def update_result(self, new_hit: Hit):

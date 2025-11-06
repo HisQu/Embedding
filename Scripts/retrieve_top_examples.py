@@ -5,7 +5,7 @@ similar vectors from the vector store to the search vector
 '''
 
 import numpy as np
-from search_classes import Results, Hit
+from search_classes import Results
 import faiss
 
 def retrieve_top_n_ids(
@@ -58,5 +58,5 @@ def retrieve_top_n_ids(
         for j, neighbor_id in enumerate(ids[i]):
             # Filtering out hits that are part of our inquiry 
             if neighbor_id != -1 and str(neighbor_id) not in list_input_ids:
-                results_per_query[i].add_result(Hit(str(neighbor_id), float(distances[i][j])))
+                results_per_query[i].add_result(str(neighbor_id), float(distances[i][j]))
     return results_per_query

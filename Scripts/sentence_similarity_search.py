@@ -1,11 +1,12 @@
 '''
 This modul enables searching for the vectors within a given vector
-store, that are the most similar to the input sentence. It returns a list of IDs
+store, that are the most similar to the input sentence. It returns a
+found IDs and their similarity scores
 '''
 
+import time
 from pathlib import Path
 import numpy as np
-import time
 import faiss
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
@@ -18,10 +19,23 @@ def sentence_search(
     index_path: Path,
     n: int,
     model: SentenceTransformer,
-    search_space: set[str]|None = None
+    search_space: list[str]|None = None
 ) -> list[tuple[str, float]]:
     '''
-    Searches for similar sentences
+    Searches for similar sentences from a vectorstore to an
+    input sentence. 
+    
+    :args:
+    - sentence (str): Sentence for which to search for similar sentences
+    - index_path (Path): Path to the vectorstore
+    - n (int): number of hits to return
+    - model (SentenceTransformer): Used to embed the input sentence
+    - search_space (list[str]|None): Ids within the store that
+    should be looked at
+    
+    :returns:
+    list[tuple[str, float]]
+    Each tuple contains a found lemma and its similarity score
     '''
     if not index_path.exists():
         raise FileNotFoundError(
@@ -31,17 +45,20 @@ def sentence_search(
     index = faiss.read_index(str(index_path))
     all_ids_list = faiss.vector_to_array(index.id_map).tolist()
 
+    # Consturcts the vectorstore from the search space
     if search_space is None:
         subset_ids = [sl_id for sl_id in all_ids_list]
     else:
         subset_ids = [sl_id for sl_id in all_ids_list if str(sl_id) in search_space]
     selector = faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
 
+    # Embeds sentence and adds it to a copy of the vectorstore
     vector = model.encode(sentence)
     vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
     new_index = index
     vector_id = 1 + max(all_ids_list)
     new_index.add_with_ids(vector, np.array([vector_id], dtype='int64'))
+    # Retrieves top n similar Ids to sentence
     top_n_ids = retrieve_top_n_ids([str(vector_id)], new_index, n, selector)[0].get_result()
     return top_n_ids
 

@@ -74,6 +74,6 @@ def embed_data(
 
 if __name__ == "__main__":
     # Sample usage
-    TEXT_LIST = ["I have a car", "I love sunshine", "Tommorow I will be going to the swimming pool", "You are cooking"]
+    TEXT_LIST = ["I have a car", "I love sunshine", "Tomorrow I will be going to the swimming pool", "You are cooking"]
     INDEX_PATH = PROJECT_ROOT / 'sentence_store'
     embed_data(TEXT_LIST, SentenceTransformer('all-mpnet-base-v2'), INDEX_PATH)

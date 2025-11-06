@@ -22,7 +22,7 @@ SCRIPTS_DIR = PROJECT_ROOT / "RG_data" / "scripts"
 def get_rg_data(input_id: str):
     '''Opens the regest volume containing the input_id'''
     rg_file_number = int(input_id[1:3]) # Extrahiert die Regest-Nummer (z.B. '1' aus '10100064')
-    json_path_rg = PROJECT_ROOT / f'rg{rg_file_number}.json'
+    json_path_rg = RG_JSON_DIR / f'rg{rg_file_number}.json'
     with open(json_path_rg, 'r', encoding='utf-8') as f:
         rg_data = json.load(f)
     return rg_data
@@ -167,20 +167,24 @@ def lemma_search(
     results_per_query = retrieve_top_n_ids(sublemma_ids, index, n * 5, selector)
 
     # Selects the top n hits for the query lemma out of the subentry results
-    res = selection_logic(input_id, query_info_list, results_per_query, n)
-
-    return res.get_result()[:n]
+    results = selection_logic(input_id, query_info_list, results_per_query, n)
+    
+    return results.get_result()[:n]
 
 if __name__ == "__main__":
     # Definition der Modelle, für die Embeddings erstellt werden sollen
+    # models_to_process = [
+    #     {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
+    #     {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
+    #     {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
+    #     {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
+    #     {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
+    #     {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'},
+    #     {'id': 'thenlper/gte-large', 'name': 'gte-large'}
+    # ]
+    
     models_to_process = [
-        {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
-        {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
-        {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
-        {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
-        {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
-        {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'},
-        {'id': 'thenlper/gte-large', 'name': 'gte-large'}
+        {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'}
     ]
 
     print("\n\n===== VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
@@ -203,7 +207,7 @@ if __name__ == "__main__":
                 input_id=VERGLEICHS_ID,
                 index_path=INDEX_PATH,
                 n=ANZAHL_TREFFER,
-                search_space=VERGLEICHS_INPUT,
+                search_space=None,
             )
 
             end_zeit = time.time()
