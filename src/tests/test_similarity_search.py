@@ -50,8 +50,6 @@ def transform_record(src_id: str, payload: dict) -> dict:
         "id": str(src_id),
         "header": header_text,
         "subentries": sub_list,
-        "resolved_header": header_text,
-        "resolved_subentries": sub_list,
     }
 
 def load_and_modify_data(json_file: str) -> dict:
@@ -117,8 +115,8 @@ async def test_workflow():
     # Configuration
     json_file = "rg3.json"
     mongo_uri = "mongodb://localhost:27017"
-    db_name = "Test_Lemma_Search"
-    collection_name = "RG_test"
+    db_name = "UserData"
+    collection_name = "RG_raw"
     model_name = "all-mpnet"
     
     # Set environment variables for test database
