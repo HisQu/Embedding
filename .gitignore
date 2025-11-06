@@ -23,7 +23,6 @@ __pycache__/
 .vscode/
 
 /RG_embedded
-rg*.json
 *.egg-info/
 RG_embedded/
 insert_mongo.py

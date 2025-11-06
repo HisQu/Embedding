@@ -57,7 +57,7 @@ def load_and_modify_data(json_file: str) -> dict:
     with open(json_file, 'r', encoding='utf-8') as f:
         data = json.load(f)
     
-    limited_data = dict(list(data.items())[:10])
+    limited_data = dict(list(data.items())[:100])
     
     # Add one very similar entry to 10300001 for testing
     limited_data["10302999"] = {
@@ -113,7 +113,7 @@ def cleanup_vectorstore(index_path: Path):
 
 async def test_workflow():
     # Configuration
-    json_file = "rg3.json"
+    json_file = Path(__file__).parent / "rg3.json"
     mongo_uri = "mongodb://localhost:27017"
     db_name = "UserData"
     collection_name = "RG_raw"
@@ -163,7 +163,7 @@ async def test_workflow():
         
     finally:
         print("\nCleaning up...")
-        #cleanup_database(mongo_uri, db_name)
+        cleanup_database(mongo_uri, db_name)
         cleanup_vectorstore(index_path)
         print("Cleanup completed")
 
