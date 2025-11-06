@@ -9,7 +9,7 @@
   - [Sentences](#sentences)
     - [Embedding](#embedding-1)
     - [Similarity Search](#similarity-search-1)
-- [Submodules](#submodules)
+- [Submodulessentenc](#submodulessentenc)
 
 # About
 This repository provides the ability to generate sentence embeddings
@@ -98,12 +98,7 @@ sentence_embedding() embeds the entries of a list[str]. The data
 divition in "sentences" should happen upstream, as the best divition
 method is highly dependent on the data.
 The new embedding data will be appended to the vectorstore in case it
-already exists. Each entry from the list will be added to the store
-with the id k + n + 1, k being the highest id of a vector that was already
-in the store and n being the position of the sentence in the list.
-It is recommended to keep track of those positions (for example with a
-dictionary) to be able to interpret the data returned by
-sentece_similarity_search().
+already exists.
 
 Example:
 ```
@@ -131,6 +126,6 @@ INDEX_PATH = PROJECT_ROOT / 'sentence_store'
 sentence_search(sentence, INDEX_PATH, 3, model)
 ```
 
-# Submodules
+# Submodulessentenc
 This repository uses the RG_data repository which transforms the raw
 data to json files

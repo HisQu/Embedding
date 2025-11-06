@@ -1,5 +1,5 @@
 '''
-This modul provides classes that are used
+This modul provides classes that are used for similarity searches
 within the embedding repository
 '''
 

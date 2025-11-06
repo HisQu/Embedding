@@ -9,11 +9,11 @@ description = "Provides sentence embedding and similarity search"
 readme = "README.md"
 requires-python = ">=3.13.3"
 dependencies = [
-  "sentence_transformers",
-  "scikit-learn",
-  "faiss-cpu",
-  "numpy",
-  "pandas"
+  "sentence_transformers>=5.1.2",
+  "scikit-learn>=1.7.2",
+  "faiss-cpu>=1.12.0",
+  "numpy>=2.3.4",
+  "pandas>=2.3.3"
 ]
 
 [tool.setup]

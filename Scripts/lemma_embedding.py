@@ -30,7 +30,7 @@ def padding(i: int, digit: int) -> str:
         n *= 10
     return str(i)
 
-def embed_regest(rg_list: list[int]|None, model: SentenceTransformer,
+def lemma_embedding(rg_list: list[int]|None, model: SentenceTransformer,
              model_name: str, resolved: bool = True):
     '''
     Embeds the regest volumes spezified in the rg_list with the given
@@ -171,7 +171,7 @@ if __name__ == "__main__":
         try:
             start = time.time()
             model = SentenceTransformer(model_info['id'])
-            embed_regest(
+            lemma_embedding(
                 rg_list=RG_LIST,
                 model=model, 
                 model_name=model_info['name'], 
