@@ -57,7 +57,7 @@ def load_and_modify_data(json_file: str) -> dict:
     with open(json_file, 'r', encoding='utf-8') as f:
         data = json.load(f)
     
-    limited_data = dict(list(data.items())[:10])
+    limited_data = dict(list(data.items())[:100])
     
     # Add one very similar entry to 10300001 for testing
     limited_data["10302999"] = {
@@ -139,7 +139,7 @@ async def test_workflow():
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")
-        test_id = "10300003"
+        test_id = "10300001"
         results = await lemma_search(
             input_id=test_id,
             index_path=index_path,
@@ -163,7 +163,7 @@ async def test_workflow():
         
     finally:
         print("\nCleaning up...")
-        #cleanup_database(mongo_uri, db_name)
+        cleanup_database(mongo_uri, db_name)
         cleanup_vectorstore(index_path)
         print("Cleanup completed")
 
