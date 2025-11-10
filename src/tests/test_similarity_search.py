@@ -113,7 +113,7 @@ def cleanup_vectorstore(index_path: Path):
 
 async def test_workflow():
     # Configuration
-    json_file = "rg3.json"
+    json_file = Path(__file__).parent / "rg3.json"
     mongo_uri = "mongodb://localhost:27017"
     db_name = "UserData"
     collection_name = "RG_raw"
