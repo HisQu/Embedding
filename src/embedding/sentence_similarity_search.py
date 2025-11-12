@@ -11,6 +11,7 @@ import faiss
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
 from .retrieve_top_examples import retrieve_top_n_ids
+from .search_classes import Results
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -20,7 +21,7 @@ def sentence_search(
     n: int,
     model: SentenceTransformer,
     search_space: list[str]|None = None
-) -> list[tuple[str, float]]:
+) -> Results:
     '''
     Searches for similar sentences from a vectorstore to an
     input sentence. 
@@ -34,7 +35,8 @@ def sentence_search(
     should be looked at
     
     :returns:
-    list[tuple[str, float]]
+    Results
+    Contains a list[tuple[str, float]]
     Each tuple contains a found lemma and its similarity score
     '''
     if not index_path.exists():
@@ -59,7 +61,7 @@ def sentence_search(
     vector_id = 1 + max(all_ids_list)
     new_index.add_with_ids(vector, np.array([vector_id], dtype='int64'))
     # Retrieves top n similar Ids to sentence
-    top_n_ids = retrieve_top_n_ids([str(vector_id)], new_index, n, selector)[0].get_result()
+    top_n_ids = retrieve_top_n_ids([str(vector_id)], new_index, n, selector)[0]
     return top_n_ids
 
 if __name__ == "__main__":

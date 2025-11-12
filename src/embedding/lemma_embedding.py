@@ -177,7 +177,7 @@ async def embed_regest(model: SentenceTransformer, model_name: str, resolved: bo
             regests_to_embed.append(regest_doc)
     
     if not regests_to_embed:
-        print("All regests already embedded. Nothing to do.")
+        print("All regests are already embedded. Nothing to do.")
         return
     
     print(f"Embedding {len(regests_to_embed)} new regests...")

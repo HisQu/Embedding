@@ -9,7 +9,7 @@ from pathlib import Path
 import time
 import numpy as np
 from .selection_logic import selection_logic
-from .search_classes import QueryInfo
+from .search_classes import QueryInfo, Results
 from .retrieve_top_examples import retrieve_top_n_ids
 import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id
@@ -85,9 +85,23 @@ async def lemma_search(
     index_path: Path,
     n: int,
     search_space: list[str]|None = None,
-    ) -> list[tuple[str, float]]:
+    ) -> Results:
     '''
     Performs semantic similarity search using MongoDB as data backend.
+    Takes a lemma id and performs an index.search() on the vectorstore.
+    Searches hits for each sublemma and selects the top n hits via a
+    selection logic.
+    
+    :args:
+    - input_id (str): lemma id, needs to be in the vectorstore
+    If not: try sentence_search instead
+    - index_path (Path): Path to the vectorstore
+    - n (int): number of hits to return
+    - search_space (list[str]|None): Ids within the store that
+    should be looked at
+    
+    :returns:
+    Results: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
     '''
     # Load FAISS index
     if not index_path.exists():
@@ -131,55 +145,56 @@ async def lemma_search(
     # Selects the top n hits for the query lemma out of the subentry results
     results = selection_logic(input_id, query_info_list, results_per_query, n)
 
-    return results.get_result()[:n]
+    return results
 
 if __name__ == "__main__":
-    # Definition der Modelle, für die Embeddings erstellt werden sollen
-    models_to_process = [
-        {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
-        {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
-        {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
-        {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
-        {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
-        {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'},
-        {'id': 'thenlper/gte-large', 'name': 'gte-large'}
-    ]
+    pass
+    # # Definition of the models used to search for entries
+    # models_to_process = [
+    #     {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},
+    #     {'id': 'paraphrase-multilingual-MiniLM-L12-v2', 'name': 'paraphrase-multilingual'},
+    #     {'id': 'sentence-transformers/LaBSE', 'name': 'LaBSE'},
+    #     {'id': 'paraphrase-multilingual-mpnet-base-v2', 'name': 'paraphrase-multilingual-mpnet'},
+    #     {'id': 'intfloat/multilingual-e5-large', 'name': 'multilingual-e5-large'},
+    #     {'id': 'silencesys/paraphrase-xlm-r-multilingual-v1-fine-tuned-for-latin', 'name': 'paraphrase-multilingual-for-latin'},
+    #     {'id': 'thenlper/gte-large', 'name': 'gte-large'}
+    # ]
 
-    print("\n\n===== VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
-    VERGLEICHS_ID = '10300003'
-    ANZAHL_TREFFER = 10
-    VERGLEICHS_INPUT = [str(i) for i in range(10100001, 10102998)]
+    # print("\n\n===== VERGLEICHE SUCH-PERFORMANCE ALLER MODELLE =====")
+    # VERGLEICHS_ID = '10300003'
+    # ANZAHL_TREFFER = 10
+    # VERGLEICHS_INPUT = [str(i) for i in range(10100001, 10102998)]
 
-    for model_info in models_to_process:
-        print(f"\n--- Starte Suche mit Modell: '{model_info['name']}' ---")
+    # for model_info in models_to_process:
+    #     print(f"\n--- Starte Suche mit Modell: '{model_info['name']}' ---")
 
-        try:
-            start_zeit = time.time()
+    #     try:
+    #         start_zeit = time.time()
             
-            model_name = model_info['name']
-            res = 'resolved'
-            INDEX_PATH  = RG_EMBEDDED_DIR / f'{model_name}_{res}'
+    #         model_name = model_info['name']
+    #         res = 'resolved'
+    #         INDEX_PATH  = RG_EMBEDDED_DIR / f'{model_name}_{res}'
 
-            # Führe die Suche aus
-            results = lemma_search(
-                input_id=VERGLEICHS_ID,
-                index_path=INDEX_PATH,
-                n=ANZAHL_TREFFER,
-                search_space=VERGLEICHS_INPUT,
-            )
+    #         # Führe die Suche aus
+    #         results = lemma_search(
+    #             input_id=VERGLEICHS_ID,
+    #             index_path=INDEX_PATH,
+    #             n=ANZAHL_TREFFER,
+    #             search_space=VERGLEICHS_INPUT,
+    #         )
 
-            end_zeit = time.time()
-            dauer = end_zeit - start_zeit
+    #         end_zeit = time.time()
+    #         dauer = end_zeit - start_zeit
 
-            print(f"Top {ANZAHL_TREFFER} ähnliche Regesten für ID '{VERGLEICHS_ID}':")
-            if results:
-                for lemma_id, score in results:
-                    # Der Score bei IndexFlatIP ist das innere Produkt, höhere Werte sind besser.
-                    print(f"  Lemma-ID: {lemma_id:<10} | Ähnlichkeit: {score:.4f}")
-            else:
-                print("  Keine Ergebnisse gefunden.")
+    #         print(f"Top {ANZAHL_TREFFER} ähnliche Regesten für ID '{VERGLEICHS_ID}':")
+    #         if results:
+    #             for lemma_id, score in results:
+    #                 # Der Score bei IndexFlatIP ist das innere Produkt, höhere Werte sind besser.
+    #                 print(f"  Lemma-ID: {lemma_id:<10} | Ähnlichkeit: {score:.4f}")
+    #         else:
+    #             print("  Keine Ergebnisse gefunden.")
 
-            print(f"-> Suche & Modell-Laden dauerten: {dauer:.2f} Sekunden")
+    #         print(f"-> Suche & Modell-Laden dauerten: {dauer:.2f} Sekunden")
 
-        except Exception as e:
-            print(f"!! Fehler bei der Beispielsuche mit Modell {model_info['id']}: {e}")
+    #     except Exception as e:
+    #         print(f"!! Fehler bei der Beispielsuche mit Modell {model_info['id']}: {e}")

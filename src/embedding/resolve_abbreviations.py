@@ -15,7 +15,7 @@ from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, update_regest_raw, Re
 
 def abk_korrigieren(abk_list: list[tuple[str, str]]) -> list[tuple[str, str]]:
     '''
-    Korrigiert Abkürzungsauflösungen
+    Corrects abreviation resolutions
     '''
     new_abk_list = []
     for abk in abk_list:
@@ -28,19 +28,18 @@ def abk_korrigieren(abk_list: list[tuple[str, str]]) -> list[tuple[str, str]]:
 
 def abk_finden():
     '''
-    Erstellt eine json Datei, mit eindeutigen Abkürzungen die in den
-    Regesten verwendet werden
+    Creates a json file with definitv resolutions that are used whithin
+    the regests. 
     
-    Verwendete Dateien:
+    Used files:
     ./data/meta/RGAbkVerz.xls
     ./data/meta/Dioc-Abkuerzungen.txt
     
-    Die Abkürzungen werden in absteigender Länge sortiert, damit lange
-    Abkürzungen wie zum Beispiel 'o. fr. herem. s. Aug.' aufgelöst
-    werden, bevor einzelne enthaltene Wörter auf gelöst werden und die
-    Abkürzung nicht mehr erkannt wird
+    The resolutions are sorted by length, so that longer abbreviations
+    as 'o. fr. herem. s. Aug.' get resolved, to avoid parts of it being
+    resolved leading the longer version not being recognized.
     
-    Schema der erstellten json Datei ./data/meta/eindeutigeAbk.json:
+    Schemme of the json file ./src/data/meta/eindeutigeAbk.json:
     {int: {'Abkuerzung': str, 'Ausformulierung': str}}
     '''
     meta_dir = DATA_META_DIR
@@ -87,9 +86,9 @@ def abk_finden():
     with open(meta_dir / 'eindeutigeAbk.json', "w", encoding="utf-8") as json_file:
         json.dump(abk_format, json_file, ensure_ascii=False, indent=4)
 
-def punkte_einfuegen(unresolved_text: str, resolved_text: str) -> str:
+def reinsert_points(unresolved_text: str, resolved_text: str) -> str:
     '''
-    Fügt die Punkte die für die regulären Ausdrücke entfernt wurden wieder ein.
+    Reinserts "." that had been removed for the regular expression.
     '''
     resolved_text.strip()
     word_list = []
@@ -129,7 +128,7 @@ def resolve_text_with_abbreviations(text: str, abk_data: dict) -> str:
             flags=re.IGNORECASE
         )
     
-    return punkte_einfuegen(text, resolved_text)
+    return reinsert_points(text, resolved_text)
 
 async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
     '''

@@ -11,6 +11,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 from embedding.lemma_embedding import embed_regest
 from embedding.lemma_similarity_search import lemma_search
+from embedding.search_classes import Results
 
 def to_list_from_subentries(subentries: dict) -> list:
     if not isinstance(subentries, dict):
@@ -140,11 +141,12 @@ async def test_workflow():
         
         print("\nPerforming similarity search...")
         test_id = "10300001"
-        results = await lemma_search(
+        results_obj = await lemma_search(
             input_id=test_id,
             index_path=index_path,
             n=10
         )
+        results = results_obj.get_result()
         print(f"Restults: {results}")
         
         print(f"\nTop 10 similar regests to {test_id} (Achacius Berolczhaimer):")
