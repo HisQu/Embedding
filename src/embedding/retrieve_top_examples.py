@@ -5,7 +5,7 @@ similar vectors from the vector store to the search vector
 '''
 
 import numpy as np
-from search_classes import Results
+from .search_classes import Results
 import faiss
 
 def retrieve_top_n_ids(

@@ -23,6 +23,8 @@ __pycache__/
 .vscode/
 
 /RG_embedded
-
 /sentence_store
 sentence_store
+*.egg-info/
+RG_embedded/
+insert_mongo.py

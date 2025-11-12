@@ -1,27 +1,29 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "embeddings"
+name = "embedding"
 version = "0.1.0"
-description = "Provides sentence embedding and similarity search"
+description = "Embedding entries in the Reportorium Germanicum"
 readme = "README.md"
-requires-python = ">=3.13.3"
+requires-python = ">=3.8"
+authors = [
+    {name = "Your Name", email = "your.email@example.com"},
+]
+
 dependencies = [
-  "sentence_transformers>=5.1.2",
-  "scikit-learn>=1.7.2",
-  "faiss-cpu>=1.12.0",
-  "numpy>=2.3.4",
-  "pandas>=2.3.3"
+    "sentence_transformers>=5.1.2",
+    "scikit-learn>=1.7.2",
+    "faiss-cpu>=1.12.0",
+    "numpy>=2.3.4",
+    "matplotlib",
+    "lxml",
+    "MongoDBAPI @ git+ssh://git@github.com/HisQu/MongoDBAPI.git@main",
 ]
 
-[tool.setup]
-venv-dir = "venv"
-create-dirs = ["RG_embedded"]
+[tool.setuptools.packages.find]
+where = ["src"]
 
-[tool.git]
-init-submodules = true
-submodules = [
-  { name = "RG_data", branch = "feature/resolving_abr", remote = "origin" }
-]
+[tool.setuptools.package-dir]
+"" = "src"
