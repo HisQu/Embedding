@@ -16,9 +16,6 @@ from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
-RG_JSON_DIR = PROJECT_ROOT / "RG_data" / "rg_json"
-SCRIPTS_DIR = PROJECT_ROOT / "RG_data" / "scripts"
-
 
 async def get_query_info_list(
     input_id: str,

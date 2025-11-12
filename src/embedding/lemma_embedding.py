@@ -19,7 +19,8 @@ from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
-DATA_DIR = PROJECT_ROOT / "data"
+SRC_DIR = PROJECT_ROOT / "src"
+DATA_DIR = SRC_DIR / "data"
 DATA_META_DIR = DATA_DIR / "meta"
 
 from embedding.resolve_abbreviations import resolve_abbreviations_for_regest_list_mongodb
