@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "embedding"
+version = "0.1.0"
+description = "Embedding entries in the Reportorium Germanicum"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [
+    {name = "Lotta Frey", email = "lotta.frey@uni-jena.de"},
+    {name = "Johannes Mitschunas", email = "johannes.mitschunas@uni-jena.de"},
+    {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"}
+]
+
+dependencies = [
+    "sentence_transformers>=5.1.2",
+    "scikit-learn>=1.7.2",
+    "faiss-cpu>=1.12.0",
+    "numpy>=2.3.4",
+    "matplotlib",
+    "lxml",
+    "MongoDBAPI @ git+ssh://git@github.com/HisQu/MongoDBAPI.git@main",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"

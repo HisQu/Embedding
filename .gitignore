@@ -10,6 +10,7 @@ venv.bak/
 ### Python ###
 # Byte-compiled / optimized / DLL files
 __pycache__/
+./Scripts/__pycache__/
 *.py[cod]
 *$py.class
 
@@ -21,6 +22,9 @@ __pycache__/
 .vs/
 .vscode/
 
-# Performance Indikator
-performance_indicator/odyssey_en_embed.json
-performance_indicator/odyssey_lat_embed.json
+/RG_embedded
+/sentence_store
+sentence_store
+*.egg-info/
+RG_embedded/
+insert_mongo.py
