@@ -60,16 +60,12 @@ information about sentence embeddings and faiss vectorstores.
    # Or on Windows
    \venv\Scripts\activate
    ```
-3. Initialize your submodules (if any).  
-   ```
-   git submodule update --init --recursive
-   ```
-4. Install all required python packages. This project uses a `pyproject.toml` file to manage dependencies. You can install everything by running `pip` in the project root:
+3. Install all required python packages. This project uses a `pyproject.toml` file to manage dependencies. You can install everything by running `pip` in the project root:
    ```
    pip install -e .
    ```
    The `-e` flag installs the package in "editable" mode, which is great for development.
-5. Set up your [``.env file``](https://github.com/HisQu/.github-private/tree/main/coding-practices/DotEnv) with the necessary Environmental Variables. Never commit .env files → always protect them with .gitignore
+4. Set up your [``.env file``](https://github.com/HisQu/.github-private/tree/main/coding-practices/DotEnv) with the necessary Environmental Variables. Never commit .env files → always protect them with .gitignore
 
 # Functionalities
 Due to the structure of the RG entries we implemented the embedding and
@@ -188,7 +184,3 @@ $<Results>$ object, defined in search_classes.py
 Contains a list[tuple[str, float]] that can be retrieved with
 get_results(). Each tuple contains a found lemma and its similarity
 score.
-
-# Submodulessentenc
-This repository uses the RG_data repository which transforms the raw
-data to json files
