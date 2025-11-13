@@ -11,7 +11,6 @@
   - [Sentences](#sentences)
     - [Embedding](#embedding-1)
     - [Similarity Search](#similarity-search-1)
-- [Submodulessentenc](#submodulessentenc)
 
 # About this repository
 This repository provides the ability to generate sentence embeddings
@@ -65,7 +64,16 @@ information about sentence embeddings and faiss vectorstores.
    pip install -e .
    ```
    The `-e` flag installs the package in "editable" mode, which is great for development.
-4. Set up your [``.env file``](https://github.com/HisQu/.github-private/tree/main/coding-practices/DotEnv) with the necessary Environmental Variables. Never commit .env files → always protect them with .gitignore
+4. Set up your [``.env file``](https://github.com/HisQu/.github-private/tree/main/coding-practices/DotEnv) with the necessary Environmental Variables. Never commit .env files → always protect them with .gitignore (e.g. for Mongo DB)
+```
+MONGO_URI="mongodb://<username>:<password>@<serverIP>/UserData"
+
+ASSISTANT_ID=use_default
+MONGO_DB="UserData"
+RG_RAW_COLLECTION="RG_raw"
+ANNOTATION_COLLECTION="annotations"
+ONTOLOGIES_COLLECTION="ontologies"  
+```
 
 # Functionalities
 Due to the structure of the RG entries we implemented the embedding and
