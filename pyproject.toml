@@ -9,7 +9,9 @@ description = "Embedding entries in the Reportorium Germanicum"
 readme = "README.md"
 requires-python = ">=3.8"
 authors = [
-    {name = "Your Name", email = "your.email@example.com"},
+    {name = "Lotta Frey", email = "lotta.frey@uni-jena.de"},
+    {name = "Johannes Mitschunas", email = "johannes.mitschunas@uni-jena.de"},
+    {name = "Patrick Stahl", email = "patrick.stahl@uni-jena.de"}
 ]
 
 dependencies = [

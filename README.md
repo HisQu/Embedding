@@ -1,7 +1,9 @@
 # Table of contents
 - [Table of contents](#table-of-contents)
-- [About](#about)
-- [Prerequisites](#prerequisites)
+- [About this repository](#about-this-repository)
+- [Installation instructions](#installation-instructions)
+    - [Prerequisites](#prerequisites)
+    - [Step by Step:](#step-by-step)
 - [Functionalities](#functionalities)
   - [Lemmas (Build for RG Entries)](#lemmas-build-for-rg-entries)
     - [Embedding](#embedding)
@@ -11,7 +13,7 @@
     - [Similarity Search](#similarity-search-1)
 - [Submodulessentenc](#submodulessentenc)
 
-# About
+# About this repository
 This repository provides the ability to generate sentence embeddings
 for the Repertorium Germanicum.
 These embeddings may be used to search entries from within the RG
@@ -37,27 +39,43 @@ a fast method for searching for semanticly similar vectores.
 Please consult the guide directory for the tutorial or more detailed
 information about sentence embeddings and faiss vectorstores.
 
-# Prerequisites
-A python installation is needed.
+# Installation instructions
+### Prerequisites
+- [Python](https://wiki.python.org/moin/BeginnersGuide/Download) (e.g., from 3.10.1 upwards – see [Python version guide](https://devguide.python.org/versions/))  
+- [Git](https://git-scm.com/)  
 
-On windows:
-Clone the reopository on your local device and execute the
-setup_env.bat file to create a virtual environment containing the required packages.
-Depending on your python installation you may need to change
-'python' to 'py' in the .bat file. A long term solution would be to
-install an alias on your device which recognizes python as py.
-
-Alternative: 
+### Step by Step:
 1. Clone this repository to your local device.  
    **Alternatively:** If you don't have Git installed, download the project as a .zip file and extract all data into a folder.
-2. [Create and activate a virtual environment](https://github.com/HisQu/.github-private/blob/Datenflix007-patch-1/coding-practices/pythonVenv.md) in your project folder.
-3. [Initialize your submodules](https://github.com/HisQu/.github-private/tree/Datenflix007-patch-1/git-guide#2-submodules)
-4. [Install all required python packages](https://github.com/HisQu/.github-private/blob/Datenflix007-patch-1/coding-practices/pythonRequiermentsText.md) using `pip install -r requirements.txt` in your source path.
+   ```
+   git clone https://github.com/HisQu/Embedding.git
+   cd Embedding
+   ```
+2. [Create and activate a virtual environment](https://github.com/HisQu/.github-private/tree/main/coding-practices/PythonVENV) in your project folder.
+   ```
+   # Create the virtual environment
+   python -m venv venv
+   # Activate it (on macOS/Linux)
+   source venv/bin/activate
+   # Or on Windows
+   \venv\Scripts\activate
+   ```
+3. Initialize your submodules (if any).  
+   ```
+   git submodule update --init --recursive
+   ```
+4. Install all required python packages. This project uses a `pyproject.toml` file to manage dependencies. You can install everything by running `pip` in the project root:
+   ```
+   pip install -e .
+   ```
+   The `-e` flag installs the package in "editable" mode, which is great for development.
+5. Set up your [``.env file``](https://github.com/HisQu/.github-private/tree/main/coding-practices/DotEnv) with the necessary Environmental Variables. Never commit .env files → always protect them with .gitignore
 
 # Functionalities
 Due to the structure of the RG entries we implemented the embedding and
 similarity search for two different data types: Lemmas and Sentences.
-A lemma contains a header and one or more subentries, whereas a
+A lemma contains a header and one or more subentries, that each are
+read by concatinating $<header_text> + <subentry_text>,$ whereas a
 sentence is a string that stands on its own.
 
 ## Lemmas (Build for RG Entries)
@@ -77,6 +95,14 @@ model = SentenceTransformer('all-mpnet-base-v2')
 lemma_embedding([1, 3], model, 'all-mpnet', True)
 ```
 
+Input:
+- model (SentenceTransformer): Used to embed the individual entries
+- model_name (str): The name of the embedding model to use
+- resolved (bool): If True, embeds regests with resolved abbreviations
+
+Output:
+None: Creates/updates FAISS index file
+
 ### Similarity search
 lemma_similarity_search() retrieves the top-N most similar entries to a
 given lemma id from the specified search space. This method treats each
@@ -92,6 +118,21 @@ SentenceTransformer with resolved abbreviations.
 ```
 retrieve_top_similar_ids('10700002', 'all-mpnet', 3, [str(i) for i in range(10100001, 10102998)], True)
 ```
+
+Input:
+- input_id (str): lemma id, needs to be in the vectorstore
+  If not: try sentence_search instead
+- index_path (Path): Path to the vectorstore
+- n (int): number of hits to return
+- search_space (list[str]|None): Ids within the store that
+  should be looked at
+
+Output:
+$<Results>$ object, defined in search_classes.py
+Contains a list[tuple[str, float]] that can be retrieved with
+get_results(). Each tuple contains a found lemma and its similarity
+score.
+
 ## Sentences
 ### Embedding
 sentence_embedding() embeds the entries of a list[str]. The data
@@ -107,6 +148,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INDEX_PATH = PROJECT_ROOT / 'sentence_store'
 embed_data(text_lst, SentenceTransformer('all-mpnet-base-v2'), INDEX_PATH)
 ```
+Input:
+- data (list[str]): Each string will be embedded and added to the
+  store
+- model (SentenceTransformer): Will be used to embed the data
+- index_path (Path): Vectorstore will be generated at this position
+
+Output:
+None: Creates/updates FAISS index file
 
 ### Similarity Search
 Retrieves the top-N most similar entries to a given sentence. The
@@ -125,6 +174,20 @@ INDEX_PATH = PROJECT_ROOT / 'sentence_store'
 # Searches for the top 3 most similar hits.
 sentence_search(sentence, INDEX_PATH, 3, model)
 ```
+
+Input:
+- sentence (str): Sentence for which to search for similar sentences
+- index_path (Path): Path to the vectorstore
+- n (int): number of hits to return
+- model (SentenceTransformer): Used to embed the input sentence
+- search_space (list[str]|None): Ids within the store that
+  should be looked at
+
+Output:
+$<Results>$ object, defined in search_classes.py
+Contains a list[tuple[str, float]] that can be retrieved with
+get_results(). Each tuple contains a found lemma and its similarity
+score.
 
 # Submodulessentenc
 This repository uses the RG_data repository which transforms the raw
