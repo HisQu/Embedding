@@ -5,7 +5,6 @@
 - [Search](#search)
   - [What is similarity search?](#what-is-similarity-search)
   - [Search parameters](#search-parameters)
-- [Selection logic](#selection-logic)
 
 
 # What is faiss?
@@ -42,8 +41,8 @@ a large set of vectors in a short amount of time.
 ## What is similarity search?
 When given a set of vectors $x_i$ in dimension $d$, Faiss builds a data 
 structure in the RAM containing those vectors. When given a new vector
-$x$ with the dimension $d$ it efficiently performs the operation: 
-$$j = argmin_i||x - x_i||$$
+$x$ with the dimension $d$ it efficiently performs the operation:  
+$$j = argmin_i||x - x_i||$$  
 The content of $|| ||$ is the Euclidean distance ($L^2$) and $j$ is the
 vector with the smallest Euclidian distance to $x$.
 
@@ -64,19 +63,3 @@ object as a search parameter. IDSelector provides the is_member()
 functionality which returns a bool in $O(k)$ with k being the amount of
 objects in IDSelector. index.search() calculates the euclidean distance
 for vectors which are in IDSelector.
-
-# Selection logic
-We implemented a logic to select the top-n most similar hits, which
-values result diversity and prioritizes longer sublemmas as they tend
-to hold more information. 
-
-In the first selection level each sublemma, beginning with the longest
-has the chance to contribute its single best hit as long as the list
-does not exceed the specified length. In case multiple sublemmas point
-to the same lemma the higher similarity score is kept.
-
-In case fewer than n hits were collected in level 1 the remaining slots
-are filled with the top candidates generated in level 2:
-Each candidate is scored based on the sum of len(sublemma) x similarity
-score across all sublemmas that retrieved them. The 2nd level
-prioritizes hits that were called by multiple sublemmas.
