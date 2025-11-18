@@ -44,8 +44,8 @@ Our regest entries are in stored in JSON files in a python dictionary:
 }
 ```
 If this format is not suitable for your data, you may use the
-sentence format instead. As the best data divition method is highly
-dependend on the type of data you use, the divition in chunks is left
+sentence format instead. As the best data division method is highly
+dependend on the type of data you use, the division in chunks is left
 up to you.
 
 # Lemma
