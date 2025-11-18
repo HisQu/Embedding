@@ -114,7 +114,7 @@ SentenceTransformer with resolved abbreviations.
 # Sentences
 ## sentence_embedding.py
 sentence_embedding() embeds the entries of a list[str]. The data
-divition in "sentences" should happen upstream, as the best divition
+division in "sentences" should happen upstream, as the best division
 method is highly dependent on the data.
 The new embedding data will be appended to the vectorstore in case it
 already exists. Each entry from the list will be added to the store
