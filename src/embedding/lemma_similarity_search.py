@@ -143,7 +143,6 @@ async def lemma_search(
     results_per_query = retrieve_top_n_ids(sublemma_ids, index, n * 5, selector)
     
     # Selects the top n hits for the query lemma out of the subentry results
-    print(query_info_list)
     similarity_search_results = selection_logic(input_id, query_info_list, results_per_query, n)
 
     return similarity_search_results

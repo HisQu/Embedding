@@ -146,9 +146,7 @@ async def test_workflow():
             index_name=f"{model_name}_resolved",
             n=10
         )
-        print(results_obj)
         results = results_obj.get_result()
-        print(f"Results: {results}")
         
         print(f"\nTop 10 similar regests to {test_id} (Achacius Berolczhaimer):")
         print("-" * 70)

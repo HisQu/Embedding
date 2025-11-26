@@ -49,7 +49,6 @@ async def fetch_all_regests() -> list[dict[str, Any]]:
         os.getenv("MONGO_DB", "UserData"), 
         os.getenv("RG_RAW_COLLECTION", "RG_raw")
     )
-    
     # Get all regests
     cursor = collection.find({})
     regests = await cursor.to_list(length=None)
