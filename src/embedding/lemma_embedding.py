@@ -9,6 +9,7 @@ from pathlib import Path
 import time
 from typing import Any
 import numpy as np
+from dotenv import load_dotenv
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
 import faiss
@@ -16,14 +17,13 @@ import pandas as pd
 import re
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
 
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
-SRC_DIR = PROJECT_ROOT / "src"
-DATA_DIR = SRC_DIR / "data"
-DATA_META_DIR = DATA_DIR / "meta"
-
 from embedding.resolve_abbreviations import resolve_abbreviations_for_regest_list_mongodb
+
+load_dotenv()
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+vs_path = os.getenv("VECTORSTORE_DIR", "src/RG_embedded")
+RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
 
 def padding(i: int, digit: int) -> str:
     '''
@@ -141,6 +141,7 @@ async def embed_regest(model: SentenceTransformer, model_name: str, resolved: bo
     Returns:
         None: Creates/updates FAISS index file
     '''
+    
     RG_EMBEDDED_DIR.mkdir(exist_ok=True)
 
     res = 'resolved' if resolved else 'unresolved'

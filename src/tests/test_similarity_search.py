@@ -118,7 +118,7 @@ async def test_workflow():
     mongo_uri = "mongodb://localhost:27017"
     db_name = "UserData"
     collection_name = "RG_raw"
-    model_name = "all-mpnet"
+    model_name = "all-mpnet-base-v2"
     
     # Set environment variables for test database
     os.environ["MONGO_DB"] = db_name
@@ -143,7 +143,7 @@ async def test_workflow():
         test_id = "10300001"
         results_obj = await lemma_search(
             input_id=test_id,
-            index_path=index_path,
+            index_name=f"{model_name}_resolved",
             n=10
         )
         results = results_obj.get_result()

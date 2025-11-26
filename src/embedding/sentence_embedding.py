@@ -6,18 +6,24 @@ splitting method is highly dependend on the data.
 '''
 
 import sys
+import os
 from pathlib import Path
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
+from dotenv import load_dotenv
 import numpy as np
 import faiss
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv()
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+vs_path = os.getenv("VECTORSTORE_DIR", "src/RG_embedded")
+RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
 
 def embed_data(
     data: list[str],
     model: SentenceTransformer,
-    index_path: Path
+    index_name: str
 ):
     '''
     Embeds the data using the model and stores the embeddings in a
@@ -31,6 +37,10 @@ def embed_data(
     - model (SentenceTransformer): Will be used to embed the data
     - index_path (Path): Vectorstore will be generated at this position
     '''
+    
+    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
+    index_path = RG_EMBEDDED_DIR / index_name
+    
     if index_path.exists():
         index = faiss.read_index(str(index_path))
         print(f'Index already exists at {str(index_path)}. The new data will be attached.')
@@ -75,5 +85,4 @@ def embed_data(
 if __name__ == "__main__":
     # Sample usage
     TEXT_LIST = ["I have a car", "I love sunshine", "Tomorrow I will be going to the swimming pool", "You are cooking"]
-    INDEX_PATH = PROJECT_ROOT / 'sentence_store'
-    embed_data(TEXT_LIST, SentenceTransformer('all-mpnet-base-v2'), INDEX_PATH)
+    embed_data(TEXT_LIST, SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet-base-v2')

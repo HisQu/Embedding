@@ -5,6 +5,7 @@ found IDs and their similarity scores
 '''
 
 import time
+import os
 from pathlib import Path
 import numpy as np
 import faiss
@@ -12,12 +13,17 @@ from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
 from .retrieve_top_examples import retrieve_top_n_ids
 from .search_classes import Results
+from dotenv import load_dotenv
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv()
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+vs_path = os.getenv("VECTORSTORE_DIR", "src/RG_embedded")
+RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
 
 def sentence_search(
     sentence: str,
-    index_path: Path,
+    index_name:str,
     n: int,
     model: SentenceTransformer,
     search_space: list[str]|None = None
@@ -39,6 +45,9 @@ def sentence_search(
     Contains a list[tuple[str, float]]
     Each tuple contains a found lemma and its similarity score
     '''
+    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
+    index_path = RG_EMBEDDED_DIR / index_name
+    
     if not index_path.exists():
         raise FileNotFoundError(
             f"Index-file not found under: {index_path}\n"
@@ -72,7 +81,7 @@ if __name__ == "__main__":
     try:
         start = time.time()
         MODEL = SentenceTransformer("all-mpnet-base-v2")
-        results = sentence_search(INPUT_SENTENCE, INDEX_PATH, HITS, MODEL)
+        results = sentence_search(INPUT_SENTENCE, "all-mpnet-base-v2", HITS, MODEL).get_result()
         end = time.time()
         duration = end - start
         print(f"Top {HITS} similar sentences to sentence '{INPUT_SENTENCE[:30]}...':")

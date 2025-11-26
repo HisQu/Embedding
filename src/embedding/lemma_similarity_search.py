@@ -76,11 +76,10 @@ def get_vectorstore_selector(
         subset_ids = [sl_id for sl_id in all_ids_list if str(sl_id)[:-3] in space_prefixes]
     return faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
 
-
 async def lemma_search(
     input_id: str,
-    index_path: Path,
     n: int,
+    index_name: str,
     search_space: list[str]|None = None,
     ) -> Results:
     '''
@@ -100,6 +99,12 @@ async def lemma_search(
     :returns:
     Results: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
     '''
+    
+    vs_path = os.getenv("VECTORSTORE_DIR", "RG_embedded")
+    RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
+    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
+    index_path = RG_EMBEDDED_DIR / index_name
+    
     # Load FAISS index
     if not index_path.exists():
         raise FileNotFoundError(
