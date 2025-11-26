@@ -12,7 +12,7 @@ import faiss
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
 from .retrieve_top_examples import retrieve_top_n_ids
-from .search_classes import Results
+from .search_classes import SimilaritySearchResults
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -27,7 +27,7 @@ def sentence_search(
     n: int,
     model: SentenceTransformer,
     search_space: list[str]|None = None
-) -> Results:
+) -> SimilaritySearchResults:
     '''
     Searches for similar sentences from a vectorstore to an
     input sentence. 
@@ -41,7 +41,7 @@ def sentence_search(
     should be looked at
     
     :returns:
-    Results
+    SimilaritySearchResults
     Contains a list[tuple[str, float]]
     Each tuple contains a found lemma and its similarity score
     '''

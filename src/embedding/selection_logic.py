@@ -4,14 +4,14 @@ Please consult the tutorial on how to implement your own
 selection_logic in case you are interested in that.
 '''
 
-from .search_classes import QueryInfo, Results, CandidatePool
+from .search_classes import QueryInfo, SimilaritySearchResults, CandidatePool
 
 def selection_logic(
     input_id: str,
     query_info_list: list[QueryInfo],
-    results_per_query: list[Results],
+    results_per_query: list[SimilaritySearchResults],
     n: int
-) -> Results:
+) -> SimilaritySearchResults:
     '''
     selection_logic() generates a list containing the top n similarity
     hits for a set of queries and their adjacent top hits in a two step
@@ -32,15 +32,14 @@ def selection_logic(
     - input_id (str): Lemma_Id for which to find similar entries
     - query_info_list (list[QueryInfo]): Contains the QueryInfo for
     each of the Lemma_Ids sublemmas
-    - results_per_query (list[Results]): Contains the found hits for each
-    of the subentries
+    - results_per_query (list[SimilaritySearchResults]): Contains
+    the found hits for each of the subentries
     - n (int): Number of hits to return
     :returns
     Results
-    ''' 
-    final_solution = Results(input_id)
+    '''
+    final_solution = SimilaritySearchResults(input_id)
     seen_lemmas = set()
-    # used_sublemmmas = set()
     # Assigns the lemma id to its position in results_per_query
     result_position = {
         int(res.lemma_id): i for i, res in enumerate(results_per_query)
@@ -75,10 +74,8 @@ def selection_logic(
         # If lemma already in results: Update the hit in results
         else:
             final_solution.update_result(top_hit)
-
     # Selection Logic Level 2
     # Generate CandidatePool to fill up final_solution
-    print("Level 2")
     if len(final_solution.results_list) < n:
         candidate_pool = CandidatePool()
         seen_candidates = set()

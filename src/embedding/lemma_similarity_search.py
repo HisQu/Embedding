@@ -9,13 +9,14 @@ from pathlib import Path
 import time
 import numpy as np
 from .selection_logic import selection_logic
-from .search_classes import QueryInfo, Results
+from .search_classes import QueryInfo, SimilaritySearchResults
 from .retrieve_top_examples import retrieve_top_n_ids
 import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+vs_path = os.getenv("VECTORSTORE_DIR", "src/RG_embedded")
+RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
 
 async def get_query_info_list(
     input_id: str,
@@ -81,7 +82,7 @@ async def lemma_search(
     n: int,
     index_name: str,
     search_space: list[str]|None = None,
-    ) -> Results:
+    ) -> SimilaritySearchResults:
     '''
     Performs semantic similarity search using MongoDB as data backend.
     Takes a lemma id and performs an index.search() on the vectorstore.
@@ -97,11 +98,8 @@ async def lemma_search(
     should be looked at
     
     :returns:
-    Results: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
+    SimilaritySearchResults: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
     '''
-    
-    vs_path = os.getenv("VECTORSTORE_DIR", "RG_embedded")
-    RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
     RG_EMBEDDED_DIR.mkdir(exist_ok=True)
     index_path = RG_EMBEDDED_DIR / index_name
     
@@ -145,9 +143,10 @@ async def lemma_search(
     results_per_query = retrieve_top_n_ids(sublemma_ids, index, n * 5, selector)
     
     # Selects the top n hits for the query lemma out of the subentry results
-    results = selection_logic(input_id, query_info_list, results_per_query, n)
+    print(query_info_list)
+    similarity_search_results = selection_logic(input_id, query_info_list, results_per_query, n)
 
-    return results
+    return similarity_search_results
 
 if __name__ == "__main__":
     pass
