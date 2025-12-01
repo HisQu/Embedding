@@ -14,10 +14,6 @@ from .retrieve_top_examples import retrieve_top_n_ids
 import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-vs_path = os.getenv("VECTORSTORE_DIR", "src/RG_embedded")
-RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
-
 async def get_query_info_list(
     input_id: str,
     all_ids_list: list[int],
@@ -80,7 +76,7 @@ def get_vectorstore_selector(
 async def lemma_search(
     input_id: str,
     n: int,
-    index_name: str,
+    vs_path: str,
     search_space: list[str]|None = None,
     ) -> SimilaritySearchResults:
     '''
@@ -100,8 +96,7 @@ async def lemma_search(
     :returns:
     SimilaritySearchResults: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
     '''
-    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
-    index_path = RG_EMBEDDED_DIR / index_name
+    index_path = Path(vs_path)
     
     # Load FAISS index
     if not index_path.exists():
@@ -109,7 +104,7 @@ async def lemma_search(
             f"Index file not found: {index_path}\n"
             f"Please generate the index using the lemma_embedding script."
         )
-    index = faiss.read_index(str(index_path))
+    index = faiss.read_index(vs_path)
 
     # Builds a dictionary, that enables assigning an ID to its index position
     all_ids_list = faiss.vector_to_array(index.id_map).tolist()

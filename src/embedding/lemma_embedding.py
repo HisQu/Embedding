@@ -19,12 +19,6 @@ from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
 
 from embedding.resolve_abbreviations import resolve_abbreviations_for_regest_list_mongodb
 
-load_dotenv()
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-vs_path = os.getenv("VECTORSTORE_DIR", "src/RG_embedded")
-RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
-
 def padding(i: int, digit: int) -> str:
     '''
     Converts int i in a str with length digit
@@ -128,7 +122,7 @@ def get_text_from_regest(regest_doc: dict[str, Any], resolved: bool) -> str:
     
     return full_text.strip()
 
-async def embed_regest(model: SentenceTransformer, model_name: str, resolved: bool = True):
+async def embed_regest(vs_path: str, model: SentenceTransformer, model_name: str, resolved: bool = True):
     '''
     Embeds all regests from MongoDB using the specified model.
     
@@ -140,11 +134,14 @@ async def embed_regest(model: SentenceTransformer, model_name: str, resolved: bo
     Returns:
         None: Creates/updates FAISS index file
     '''
-    
-    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
+    index_path = Path(vs_path)
+    try:
+        index_path.mkdir(exist_ok=True, parents=True)
+    except Exception as e:
+        raise ValueError(f"Invalid vector store path provided: {vs_path}") from e
 
     res = 'resolved' if resolved else 'unresolved'
-    index_path = RG_EMBEDDED_DIR / f'{model_name}_{res}'
+    index_path = index_path / f'{model_name}_{res}'
 
     if index_path.exists():
         index = faiss.read_index(str(index_path))

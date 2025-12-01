@@ -125,8 +125,9 @@ async def test_workflow():
     os.environ["RG_RAW_COLLECTION"] = collection_name
     
     # Calculate paths
-    embedding_dir = Path(__file__).parent.parent / "RG_embedded"
-    index_path = embedding_dir / f"{model_name}_resolved"
+    # embedding_dir = Path(__file__).parent.parent / "RG_embedded"
+    # index_path = embedding_dir / f"{model_name}_resolved"
+    index_path = "src/RG_embedded"
     
     try:
         print("Loading first entries from rg3.json and adding similar entry...")
@@ -136,15 +137,16 @@ async def test_workflow():
         
         print("\nCreating embeddings...")
         model = SentenceTransformer('all-mpnet-base-v2')
-        await embed_regest(model, model_name, resolved=True)
+        await embed_regest(index_path, model, model_name, resolved=True)
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")
+        index_path = f"src/RG_embedded/{model_name}_resolved"
         test_id = "10300001"
         results_obj = await lemma_search(
             input_id=test_id,
-            index_name=f"{model_name}_resolved",
-            n=10
+            n=10,
+            vs_path=index_path
         )
         results = results_obj.get_result()
         
@@ -165,7 +167,7 @@ async def test_workflow():
     finally:
         print("\nCleaning up...")
         cleanup_database(mongo_uri, db_name)
-        cleanup_vectorstore(index_path)
+        cleanup_vectorstore(Path(index_path))
         print("Cleanup completed")
 
 if __name__ == "__main__":

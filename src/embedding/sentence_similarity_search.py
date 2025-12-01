@@ -15,15 +15,9 @@ from .retrieve_top_examples import retrieve_top_n_ids
 from .search_classes import SimilaritySearchResults
 from dotenv import load_dotenv
 
-load_dotenv()
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-vs_path = os.getenv("VECTORSTORE_DIR", "src/RG_embedded")
-RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
-
 def sentence_search(
     sentence: str,
-    index_name:str,
+    vs_path:str,
     n: int,
     model: SentenceTransformer,
     search_space: list[str]|None = None
@@ -45,8 +39,11 @@ def sentence_search(
     Contains a list[tuple[str, float]]
     Each tuple contains a found lemma and its similarity score
     '''
-    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
-    index_path = RG_EMBEDDED_DIR / index_name
+    index_path = Path(vs_path)
+    try:
+        index_path.mkdir(exist_ok=True, parents=True)
+    except Exception as e:
+        raise ValueError(f"Invalid vector store path provided: {vs_path}")
     
     if not index_path.exists():
         raise FileNotFoundError(

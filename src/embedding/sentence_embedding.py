@@ -13,17 +13,10 @@ from sklearn.preprocessing import normalize
 from dotenv import load_dotenv
 import numpy as np
 import faiss
-
-load_dotenv()
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-vs_path = os.getenv("VECTORSTORE_DIR", "src/RG_embedded")
-RG_EMBEDDED_DIR = PROJECT_ROOT / vs_path
-
 def embed_data(
     data: list[str],
     model: SentenceTransformer,
-    index_name: str
+    vs_path: str
 ):
     '''
     Embeds the data using the model and stores the embeddings in a
@@ -37,13 +30,15 @@ def embed_data(
     - model (SentenceTransformer): Will be used to embed the data
     - index_path (Path): Vectorstore will be generated at this position
     '''
-    
-    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
-    index_path = RG_EMBEDDED_DIR / index_name
+    index_path = Path(vs_path)
+    try:
+        index_path.mkdir(exist_ok=True, parents=True)
+    except Exception as e:
+        raise ValueError(f"Invalid vector store path provided: {vs_path}")
     
     if index_path.exists():
-        index = faiss.read_index(str(index_path))
-        print(f'Index already exists at {str(index_path)}. The new data will be attached.')
+        index = faiss.read_index(str(vs_path))
+        print(f'Index already exists at {str(vs_path)}. The new data will be attached.')
     else:
         d = len(model.encode("I'm a test."))
         index = faiss.IndexFlatIP(d)
