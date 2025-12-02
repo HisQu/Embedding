@@ -13,7 +13,6 @@ from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
 from .retrieve_top_examples import retrieve_top_n_ids
 from .search_classes import SimilaritySearchResults
-from dotenv import load_dotenv
 
 def search_sentence(
     sentence: str,
@@ -40,17 +39,14 @@ def search_sentence(
     Each tuple contains a found lemma and its similarity score
     '''
     index_path = Path(vs_path)
-    try:
-        index_path.mkdir(exist_ok=True, parents=True)
-    except Exception as e:
-        raise ValueError(f"Invalid vector store path provided: {vs_path}")
     
+    # Load FAISS index
     if not index_path.exists():
         raise FileNotFoundError(
-            f"Index-file not found under: {index_path}\n"
-            f"Please generate the index by running the embedding script on your embedding_data file."
+            f"Index file not found: {index_path}\n"
+            f"Please generate the index using the lemma_embedding script."
         )
-    index = faiss.read_index(str(index_path))
+    index = faiss.read_index(vs_path)
     all_ids_list = faiss.vector_to_array(index.id_map).tolist()
 
     # Consturcts the vectorstore from the search space

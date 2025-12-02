@@ -13,6 +13,7 @@ from sklearn.preprocessing import normalize
 from dotenv import load_dotenv
 import numpy as np
 import faiss
+
 def embed_sentence(
     sentences: list[str],
     model: SentenceTransformer,
@@ -32,7 +33,7 @@ def embed_sentence(
     '''
     index_path = Path(vs_path)
     try:
-        index_path.mkdir(exist_ok=True, parents=True)
+        index_path.parent.mkdir(exist_ok=True, parents=True)
     except Exception as e:
         raise ValueError(f"Invalid vector store path provided: {vs_path}")
     
@@ -80,4 +81,4 @@ def embed_sentence(
 if __name__ == "__main__":
     # Sample usage
     TEXT_LIST = ["I have a car", "I love sunshine", "Tomorrow I will be going to the swimming pool", "You are cooking"]
-    embed_sentence(TEXT_LIST, SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet-base-v2')
+    embed_sentence(TEXT_LIST, SentenceTransformer('all-mpnet-base-v2'), 'src/vectorstores/all-mpnet-base-v2')

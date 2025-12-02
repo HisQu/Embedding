@@ -11,7 +11,6 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 from embedding.lemma_embedding import embed_lemma
 from embedding.lemma_similarity_search import search_lemma
-from embedding.search_classes import SimilaritySearchResults
 
 def to_list_from_subentries(subentries: dict) -> list:
     if not isinstance(subentries, dict):
@@ -125,9 +124,7 @@ async def test_workflow():
     os.environ["RG_RAW_COLLECTION"] = collection_name
     
     # Calculate paths
-    # embedding_dir = Path(__file__).parent.parent / "RG_embedded"
-    # index_path = embedding_dir / f"{model_name}_resolved"
-    index_path = "src/RG_embedded"
+    index_path = f"src/RG_embedded/{model_name}_resolved"
     
     try:
         print("Loading first entries from rg3.json and adding similar entry...")
@@ -141,7 +138,6 @@ async def test_workflow():
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")
-        index_path = f"src/RG_embedded/{model_name}_resolved"
         test_id = "10300001"
         results_obj = await search_lemma(
             input_id=test_id,

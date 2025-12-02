@@ -2,19 +2,14 @@
 This module provides quality of life features for embedding regest
 volumes. It is to use embed_rg() for embeding regests
 '''
-import json
 import sys
 import os
 from pathlib import Path
-import time
 from typing import Any
 import numpy as np
-from dotenv import load_dotenv
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
 import faiss
-import pandas as pd
-import re
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
 
 from embedding.resolve_abbreviations import resolve_abbreviations_for_regest_list_mongodb
@@ -136,12 +131,11 @@ async def embed_lemma(vs_path: str, model: SentenceTransformer, model_name: str,
     '''
     index_path = Path(vs_path)
     try:
-        index_path.mkdir(exist_ok=True, parents=True)
+        index_path.parent.mkdir(exist_ok=True, parents=True)
     except Exception as e:
         raise ValueError(f"Invalid vector store path provided: {vs_path}") from e
 
     res = 'resolved' if resolved else 'unresolved'
-    index_path = index_path / f'{model_name}_{res}'
 
     if index_path.exists():
         index = faiss.read_index(str(index_path))
