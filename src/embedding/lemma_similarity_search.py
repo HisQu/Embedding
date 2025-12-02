@@ -85,16 +85,14 @@ async def search_lemma(
     Searches hits for each sublemma and selects the top n hits via a
     selection logic.
     
-    :args:
-    - input_id (str): lemma id, needs to be in the vectorstore
-    If not: try sentence_search instead
-    - index_path (Path): Path to the vectorstore
-    - n (int): number of hits to return
-    - search_space (list[str]|None): Ids within the store that
-    should be looked at
+    Args:
+        input_id (str): lemma id, needs to be in the vectorstore.\nIf not: try sentence_search instead
+        vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/all-mpnet-base-v2_resolved"
+        n (int): number of hits to return
+        search_space (list[str]|None): Ids within the store that should be looked at
     
-    :returns:
-    SimilaritySearchResults: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
+    Returns:
+        SimilaritySearchResults: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
     '''
     index_path = Path(vs_path)
     

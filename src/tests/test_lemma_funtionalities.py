@@ -134,7 +134,7 @@ async def test_workflow():
         
         print("\nCreating embeddings...")
         model = SentenceTransformer('all-mpnet-base-v2')
-        await embed_lemma(index_path, model, model_name, resolved=True)
+        await embed_lemma(index_path, model_name)
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")

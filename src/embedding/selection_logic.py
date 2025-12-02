@@ -28,15 +28,13 @@ def selection_logic(
     score across all sublemmas that retrieved them. The 2nd level
     prioritizes hits that were called by multiple sublemmas.
     
-    :args:
-    - input_id (str): Lemma_Id for which to find similar entries
-    - query_info_list (list[QueryInfo]): Contains the QueryInfo for
-    each of the Lemma_Ids sublemmas
-    - results_per_query (list[SimilaritySearchResults]): Contains
-    the found hits for each of the subentries
-    - n (int): Number of hits to return
-    :returns
-    Results
+    Args
+        input_id (str): Lemma_Id for which to find similar entries
+        query_info_list (list[QueryInfo]): Contains the QueryInfo for each of the Lemma_Ids sublemmas
+        results_per_query (list[SimilaritySearchResults]): Contains the found hits for each of the subentries
+        n (int): Number of hits to return
+    Returns:
+        SimilaritySearchResults
     '''
     final_solution = SimilaritySearchResults(input_id)
     seen_lemmas = set()

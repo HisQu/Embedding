@@ -18,22 +18,21 @@ async def test_workflow():
     
     try:
         print("\nCreating embeddings...")
-        MODEL = SentenceTransformer('all-mpnet-base-v2')
         TEXT_LIST = [
             "I have a car",
             "I love sunshine",
             "Tomorrow I will be going to the swimming pool",
             "You are cooking"
         ]
-        embed_sentence(TEXT_LIST, MODEL, INDEX_PATH)
+        embed_sentence(TEXT_LIST, INDEX_PATH)
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")
         INPUT_SENTENCE = 'Jacobus Holk consul civitas Lubic. cum uxore de locis interdictis 20 februarius 1413 L 160 211v.'
         HITS = 5
-        results = search_sentence(INPUT_SENTENCE, INDEX_PATH, HITS, MODEL).get_result()
+        results = search_sentence(INPUT_SENTENCE, INDEX_PATH, HITS).get_result()
         if results != []:
-            print(f"Top {HITS} similar sentences to sentence '{INPUT_SENTENCE[:30]}...':")
+            print(f"Top {HITS} similar sentences to sentence '{INPUT_SENTENCE[:40]}...':")
             for hit in results:
                 print(f"Sentence-ID: {hit[0]} | Similarity {hit[1]}")
         else:

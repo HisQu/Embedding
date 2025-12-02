@@ -5,7 +5,7 @@ found IDs and their similarity scores
 '''
 
 import time
-import os
+from typing import Optional
 from pathlib import Path
 import numpy as np
 import faiss
@@ -18,28 +18,35 @@ def search_sentence(
     sentence: str,
     vs_path:str,
     n: int,
-    model: SentenceTransformer,
-    search_space: list[str]|None = None
+    search_space: list[str]|None = None,
+    model_str: Optional[str] = None
 ) -> SimilaritySearchResults:
     '''
     Searches for similar sentences from a vectorstore to an
     input sentence. 
     
-    :args:
-    - sentence (str): Sentence for which to search for similar sentences
-    - index_path (Path): Path to the vectorstore
-    - n (int): number of hits to return
-    - model (SentenceTransformer): Used to embed the input sentence
-    - search_space (list[str]|None): Ids within the store that
-    should be looked at
+    Args:
+        sentence (str): Sentence for which to search for similar sentences
+        vs_path (str): Path to the vectorstore, for example: "src/vectorstores/all-mpnet-base-v2"
+        n (int): number of hits to return
+        search_space (list[str]|None): Ids within the store that should be looked at
+        model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
     
-    :returns:
-    SimilaritySearchResults
-    Contains a list[tuple[str, float]]
-    Each tuple contains a found lemma and its similarity score
+    Returns:
+        SimilaritySearchResults: Contains a list[tuple[str, float]], Each tuple contains a found lemma and its similarity score
     '''
     index_path = Path(vs_path)
-    
+
+    try:
+        model_name = vs_path.split("/")[-1]
+    except Exception as e:
+        raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>") from e
+
+    if model_str is None:
+        model = SentenceTransformer(model_name)
+    else:
+        model = SentenceTransformer(model_str)
+
     # Load FAISS index
     if not index_path.exists():
         raise FileNotFoundError(

@@ -4,6 +4,7 @@ volumes. It is to use embed_rg() for embeding regests
 '''
 import sys
 import os
+from typing import Optional
 from pathlib import Path
 from typing import Any
 import numpy as np
@@ -117,15 +118,15 @@ def get_text_from_regest(regest_doc: dict[str, Any], resolved: bool) -> str:
     
     return full_text.strip()
 
-async def embed_lemma(vs_path: str, model: SentenceTransformer, model_name: str, resolved: bool = True):
+async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
     '''
     Embeds all regests from MongoDB using the specified model.
+    The provided path to the vector store should follow this naming
+    convention: <model_name>_<(un)resolved>
     
     Args:
-        model (SentenceTransformer): Used to embed the individual entries
-        model_name (str): The name of the embedding model to use
-        resolved (bool): If True, uses resolved abbreviations
-        
+        vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/all-mpnet-base-v2_resolved"
+        model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
     Returns:
         None: Creates/updates FAISS index file
     '''
@@ -135,8 +136,16 @@ async def embed_lemma(vs_path: str, model: SentenceTransformer, model_name: str,
     except Exception as e:
         raise ValueError(f"Invalid vector store path provided: {vs_path}") from e
 
-    res = 'resolved' if resolved else 'unresolved'
-
+    try:
+        model_name, resolved = vs_path.split("/")[-1].split('_')
+    except Exception as e:
+        raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>_<(un)resolved> convention") from e
+    
+    if model_str is None:
+        model = SentenceTransformer(model_name)
+    else:
+        model = SentenceTransformer(model_str)
+    
     if index_path.exists():
         index = faiss.read_index(str(index_path))
         print(f"Loaded existing index from {index_path}")

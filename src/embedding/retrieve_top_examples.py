@@ -18,18 +18,14 @@ def retrieve_top_n_ids(
     Retrieve_top_n performs an index.search on the given index and
     returns the n most similar vectors to the search_vector.
     
-    :args:
-    - list_input_ids (list[str]): List of ids for which to perform the
-    similarity search
-    - index (faiss.IndexIDMap): Index on which to perform the search
-    - n (int): Number of hits to return
-    - selector (faiss.IDSelectorArray): Contains a subset of the
-    vectorstore, from which the hits should be selected
+    Args:
+        list_input_ids (list[str]): List of ids for which to perform the similarity search
+        index (faiss.IndexIDMap): Index on which to perform the search
+        n (int): Number of hits to return
+        selector (faiss.IDSelectorArray): Contains a subset of the vectorstore, from which the hits should be selected
     
-    :returns:
-    list[SimilaritySearchResults]
-    Contains the found ids and their similarity score for each of the
-    input_ids
+    Returns
+        list[SimilaritySearchResults]: Contains the found ids and their similarity score for each of the input_ids
     '''
     # List of all Ids from within the vectorstore
     all_ids_list: list[float] = faiss.vector_to_array(index.id_map).tolist()

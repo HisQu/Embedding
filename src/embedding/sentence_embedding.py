@@ -8,16 +8,16 @@ splitting method is highly dependend on the data.
 import sys
 import os
 from pathlib import Path
+from typing import Optional
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
-from dotenv import load_dotenv
 import numpy as np
 import faiss
 
 def embed_sentence(
     sentences: list[str],
-    model: SentenceTransformer,
-    vs_path: str
+    vs_path: str,
+    model_str: Optional[str] = None
 ):
     '''
     Embeds the data using the model and stores the embeddings in a
@@ -25,22 +25,34 @@ def embed_sentence(
     If a vectorstore already exists at index_path, the data will be
     appended to it.
     
-    :args:
-    - data (list[str]): Each string will be embedded and added to the
-    store
-    - model (SentenceTransformer): Will be used to embed the data
-    - index_path (Path): Vectorstore will be generated at this position
+    Args: 
+        sentences (list[str]): Each string will be embedded and added to the store
+        vs_path (str): Path to the vectorstore, for example: "src/vectorstores/all-mpnet-base-v2"
+        model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
+    Returns:
+        None: Creates/updates FAISS index file
     '''
     index_path = Path(vs_path)
     try:
         index_path.parent.mkdir(exist_ok=True, parents=True)
     except Exception as e:
         raise ValueError(f"Invalid vector store path provided: {vs_path}")
-    
+
+    try:
+        model_name = vs_path.split("/")[-1]
+    except Exception as e:
+        raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>") from e
+
+    if model_str is None:
+        model = SentenceTransformer(model_name)
+    else:
+        model = SentenceTransformer(model_str)
+
     if index_path.exists():
         index = faiss.read_index(str(vs_path))
         print(f'Index already exists at {str(vs_path)}. The new data will be attached.')
     else:
+        
         d = len(model.encode("I'm a test."))
         index = faiss.IndexFlatIP(d)
         index = faiss.IndexIDMap(index)
