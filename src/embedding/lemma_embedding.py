@@ -122,7 +122,7 @@ def get_text_from_regest(regest_doc: dict[str, Any], resolved: bool) -> str:
     
     return full_text.strip()
 
-async def embed_regest(vs_path: str, model: SentenceTransformer, model_name: str, resolved: bool = True):
+async def embed_lemma(vs_path: str, model: SentenceTransformer, model_name: str, resolved: bool = True):
     '''
     Embeds all regests from MongoDB using the specified model.
     
@@ -241,7 +241,7 @@ if __name__ == "__main__":
     import asyncio
     async def main():
 
-        await embed_regest(SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
+        await embed_lemma("src/RG_embedded", SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
 
         # models_to_process = [
         #     {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},

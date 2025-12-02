@@ -9,8 +9,8 @@ from pymongo.errors import BulkWriteError
 
 sys.path.append(str(Path(__file__).parent.parent))
 
-from embedding.lemma_embedding import embed_regest
-from embedding.lemma_similarity_search import lemma_search
+from embedding.lemma_embedding import embed_lemma
+from embedding.lemma_similarity_search import search_lemma
 from embedding.search_classes import SimilaritySearchResults
 
 def to_list_from_subentries(subentries: dict) -> list:
@@ -137,13 +137,13 @@ async def test_workflow():
         
         print("\nCreating embeddings...")
         model = SentenceTransformer('all-mpnet-base-v2')
-        await embed_regest(index_path, model, model_name, resolved=True)
+        await embed_lemma(index_path, model, model_name, resolved=True)
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")
         index_path = f"src/RG_embedded/{model_name}_resolved"
         test_id = "10300001"
-        results_obj = await lemma_search(
+        results_obj = await search_lemma(
             input_id=test_id,
             n=10,
             vs_path=index_path

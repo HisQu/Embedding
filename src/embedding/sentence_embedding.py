@@ -13,8 +13,8 @@ from sklearn.preprocessing import normalize
 from dotenv import load_dotenv
 import numpy as np
 import faiss
-def embed_data(
-    data: list[str],
+def embed_sentence(
+    sentences: list[str],
     model: SentenceTransformer,
     vs_path: str
 ):
@@ -47,7 +47,7 @@ def embed_data(
     # Contains all ids within the vectorstore
     all_ids_list= faiss.vector_to_array(index.id_map)
     all_ids_list = list(map(int, all_ids_list))
-    len_data = len(data)
+    len_data = len(sentences)
 
     # If vectorstore is empty, all ids will be given an id that is
     # equal to their position in the data, else their position is
@@ -57,7 +57,7 @@ def embed_data(
     else:
         i = max(all_ids_list) + 1
     for key in range(len_data):
-        vector = model.encode(data[key])
+        vector = model.encode(sentences[key])
         vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
         ids = np.array([int(key + i)], dtype=np.int64)
         # Adds each embedded input with a manually given id
@@ -80,4 +80,4 @@ def embed_data(
 if __name__ == "__main__":
     # Sample usage
     TEXT_LIST = ["I have a car", "I love sunshine", "Tomorrow I will be going to the swimming pool", "You are cooking"]
-    embed_data(TEXT_LIST, SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet-base-v2')
+    embed_sentence(TEXT_LIST, SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet-base-v2')

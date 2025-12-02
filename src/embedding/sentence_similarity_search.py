@@ -15,7 +15,7 @@ from .retrieve_top_examples import retrieve_top_n_ids
 from .search_classes import SimilaritySearchResults
 from dotenv import load_dotenv
 
-def sentence_search(
+def search_sentence(
     sentence: str,
     vs_path:str,
     n: int,
@@ -73,12 +73,12 @@ def sentence_search(
 if __name__ == "__main__":
     # Sample Usage for the sentence similarity search function
     INPUT_SENTENCE = 'Jacobus Holk consul civitas Lubic. cum uxore de locis interdictis 20 februarius 1413 L 160 211v.'
-    INDEX_PATH = PROJECT_ROOT / 'sentence_store'
+    INDEX_PATH = 'sentence_store'
     HITS = 5
     try:
         start = time.time()
         MODEL = SentenceTransformer("all-mpnet-base-v2")
-        results = sentence_search(INPUT_SENTENCE, "all-mpnet-base-v2", HITS, MODEL).get_result()
+        results = search_sentence(INPUT_SENTENCE, "all-mpnet-base-v2", HITS, MODEL).get_result()
         end = time.time()
         duration = end - start
         print(f"Top {HITS} similar sentences to sentence '{INPUT_SENTENCE[:30]}...':")

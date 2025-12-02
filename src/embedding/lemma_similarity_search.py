@@ -73,7 +73,7 @@ def get_vectorstore_selector(
         subset_ids = [sl_id for sl_id in all_ids_list if str(sl_id)[:-3] in space_prefixes]
     return faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
 
-async def lemma_search(
+async def search_lemma(
     input_id: str,
     n: int,
     vs_path: str,
