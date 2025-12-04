@@ -6,6 +6,7 @@
     - [Step by Step:](#step-by-step)
 - [Functionalities](#functionalities)
   - [Lemmas (Build for RG Entries)](#lemmas-build-for-rg-entries)
+    - [Resolving Abbreviations](#resolving-abbreviations)
     - [Embedding](#embedding)
     - [Similarity search](#similarity-search)
   - [Sentences](#sentences)
@@ -77,7 +78,7 @@ RG_RAW_COLLECTION="RG_raw"
 ANNOTATION_COLLECTION="annotations"
 ONTOLOGIES_COLLECTION="ontologies"  
 ```
-5. Run the test files in the src/tests directory
+5. Run the test files from the src/tests directory
 ```
 python .\src\tests\test_abbreviation.py
 python .\src\tests\test_lemma_funtionalities.py
@@ -92,6 +93,38 @@ read by concatinating $<header_text> + <subentry_text>,$ whereas a
 sentence just is a string that stands on its own.
 
 ## Lemmas (Build for RG Entries)
+### Resolving Abbreviations
+Resolving the abreviations used in the lemmas may lead to embeddings
+with a greater quality.
+
+**Example resolved lemma**
+```
+{
+  "id": "10300002",
+  "header": "Albericus archidiac. Poznan. ac nuntius et secr. Wladislai regis Polon.",
+  "subentries": [
+    "salc. cond. 5 apr. 1410 V 339 89v."
+  ],
+  "resolved_header": "Albericus archidiac. Poznaniensis ac nuntius etas secretarius Wladislai regis Polon.",
+  "resolved_subentries": [
+    "salc. cond. 5 aprilis 1410 V 339 89v."
+  ]
+}
+```
+As can be seen above not all abbreviations are resolved. This is due
+to the fact, that not all abbreviations have only one possible
+solution.
+
+resolve_abbreviations_for_regest_list_mongodb() tries to resolve the
+abbreviations of all input ids and adds their resolved versions to
+their entry in the MongoDB
+
+Input:
+- regest_ids (List[str]): List of regest IDs to process
+
+Output:
+dict: Summary of results
+
 ### Embedding
 embed_lemma() embeds the individual entries from a MongoDB using a
 [Hugging Face models](https://huggingface.co/models) embedding model

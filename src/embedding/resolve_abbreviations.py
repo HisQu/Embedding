@@ -219,7 +219,7 @@ if __name__ == "__main__":
     async def main():
     
         # Example usage, might change id to a valid one
-        result = await resolve_regest_abbreviations_mongodb("10100001")
+        result = await resolve_abbreviations_for_regest_list_mongodb(["10300001"])
         print(f"Result: {result}")
         
     asyncio.run(main())
