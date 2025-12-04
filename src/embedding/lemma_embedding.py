@@ -137,15 +137,20 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
         raise ValueError(f"Invalid vector store path provided: {vs_path}") from e
 
     try:
-        model_name, resolved = vs_path.split("/")[-1].split('_')
+        model_name, res = vs_path.split("/")[-1].split('_')
     except Exception as e:
         raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>_<(un)resolved> convention") from e
     
-    if model_str is None:
-        model = SentenceTransformer(model_name)
-    else:
-        model = SentenceTransformer(model_str)
+    try:
+        if model_str is None:
+            model = SentenceTransformer(model_name)
+        else:
+            model = SentenceTransformer(model_str)
+    except Exception as e:
+        raise RuntimeError(f"Failed to load embedding model '{model_str or model_name}': {e}") from e
     
+    resolved = res == "resolved"
+
     if index_path.exists():
         index = faiss.read_index(str(index_path))
         print(f"Loaded existing index from {index_path}")

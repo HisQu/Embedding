@@ -89,7 +89,7 @@ async def search_lemma(
         input_id (str): lemma id, needs to be in the vectorstore.\nIf not: try sentence_search instead
         vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/all-mpnet-base-v2_resolved"
         n (int): number of hits to return
-        search_space (list[str]|None): Ids within the store that should be looked at
+        search_space (list[str] |None): Ids within the store that should be looked at
     
     Returns:
         SimilaritySearchResults: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
