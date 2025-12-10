@@ -117,7 +117,7 @@ async def test_workflow():
     mongo_uri = "mongodb://localhost:27017"
     db_name = "UserData"
     collection_name = "RG_raw"
-    model_name = "all-mpnet-base-v2"
+    model_name = "sentence-transformers/all-mpnet-base-v2"
     
     # Set environment variables for test database
     os.environ["MONGO_DB"] = db_name
