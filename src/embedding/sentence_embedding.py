@@ -9,7 +9,9 @@ import sys
 import os
 from pathlib import Path
 from typing import Optional
-from sentence_transformers import SentenceTransformer
+# from sentence_transformers import SentenceTransformer
+import torch
+from transformers import AutoModel, AutoTokenizer
 from sklearn.preprocessing import normalize
 import numpy as np
 import faiss
@@ -43,17 +45,27 @@ def embed_sentence(
     except Exception as e:
         raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>") from e
 
-    if model_str is None:
-        model = SentenceTransformer(model_name)
-    else:
-        model = SentenceTransformer(model_str)
+    try:
+        if model_str is None:
+            # model = SentenceTransformer(model_name)
+            tokenizer = AutoTokenizer.from_pretrained(model_name)
+            model = AutoModel.from_pretrained(model_name)
+        else:
+            # model = SentenceTransformer(model_str)
+            tokenizer = AutoTokenizer.from_pretrained(model_str)
+            model = AutoModel.from_pretrained(model_str)
+    except Exception as e:
+        raise RuntimeError(f"Failed to load embedding model '{model_str or model_name}': {e}") from e
 
     if index_path.exists():
         index = faiss.read_index(str(vs_path))
         print(f'Index already exists at {str(vs_path)}. The new data will be attached.')
     else:
-        
-        d = len(model.encode("I'm a test."))
+        # d = len(model.encode('Ich bin ein Test'))
+        test_vector = 'Ich bin ein Test'
+        encoded_input = tokenizer(test_vector, return_tensors="pt")
+        out = model(**encoded_input)
+        d = out["last_hidden_state"].shape[-1]
         index = faiss.IndexFlatIP(d)
         index = faiss.IndexIDMap(index)
     
@@ -70,8 +82,18 @@ def embed_sentence(
     else:
         i = max(all_ids_list) + 1
     for key in range(len_data):
-        vector = model.encode(sentences[key])
-        vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+        # vector = model.encode(sentences[key])
+        # vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
+        encoded_input = tokenizer(sentences[key], return_tensors="pt")
+        with torch.no_grad():
+            model_output = model(**encoded_input)
+            token_vectors = model_output["last_hidden_state"]
+        
+        vector = torch.mean(token_vectors, dim=1)
+        vector = vector.detach().cpu().numpy()
+        vector = normalize(
+            np.array(vector).reshape(1, -1), axis=1, norm='l2'
+        ).astype('float32')
         ids = np.array([int(key + i)], dtype=np.int64)
         # Adds each embedded input with a manually given id
         index.add_with_ids(vector, ids)

@@ -14,7 +14,8 @@ from embedding.sentence_similarity_search import search_sentence
 
 async def test_workflow():
     # Calculate paths
-    INDEX_PATH = "src/vectorstores/all-mpnet-base-v2"
+    MODEL_NAME = "sentence-transformers/all-mpnet-base-v2"
+    INDEX_PATH = f"src/vectorstores/{MODEL_NAME}"
     
     try:
         print("\nCreating embeddings...")
@@ -24,7 +25,7 @@ async def test_workflow():
             "Tomorrow I will be going to the swimming pool",
             "You are cooking"
         ]
-        embed_sentence(TEXT_LIST, INDEX_PATH)
+        embed_sentence(TEXT_LIST, INDEX_PATH, MODEL_NAME)
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")
