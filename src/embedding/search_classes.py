@@ -14,10 +14,10 @@ class Hit:
     def __repr__(self) -> str:
         return f'ID = {self.id_}, Score = {self.score}'
 
-class Results:
+class SimilaritySearchResults:
     '''
-    Results contain a list[Hit] called results_list belonging to a
-    spezific lemma_id (str).
+    SimilaritySearchResults contain a list[Hit] called results_list
+    belonging to a spezific lemma_id (str).
 
     Methods:
     - add_result(id: Hit): Appends a Hit to the results_list.

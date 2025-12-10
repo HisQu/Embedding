@@ -6,6 +6,7 @@
     - [Step by Step:](#step-by-step)
 - [Functionalities](#functionalities)
   - [Lemmas (Build for RG Entries)](#lemmas-build-for-rg-entries)
+    - [Resolving Abbreviations](#resolving-abbreviations)
     - [Embedding](#embedding)
     - [Similarity search](#similarity-search)
   - [Sentences](#sentences)
@@ -64,7 +65,10 @@ information about sentence embeddings and faiss vectorstores.
    pip install -e .
    ```
    The `-e` flag installs the package in "editable" mode, which is great for development.
-4. Set up your [``.env file``](https://github.com/HisQu/.github-private/tree/main/coding-practices/DotEnv) with the necessary Environmental Variables. Never commit .env files → always protect them with .gitignore (e.g. for Mongo DB)
+   Should the installation fail due to the MongoDBAPI installation you try to install it locally, follow its installation instructions
+   and change the path in the Embedding pytoml to your local path
+4. Set up your [``.env file``](https://github.com/HisQu/.github-private/tree/main/coding-practices/DotEnv) with the necessary Environmental Variables. Never commit .env files → always
+   protect them with .gitignore (e.g. for Mongo DB)
 ```
 MONGO_URI="mongodb://<username>:<password>@<serverIP>/UserData"
 
@@ -74,110 +78,143 @@ RG_RAW_COLLECTION="RG_raw"
 ANNOTATION_COLLECTION="annotations"
 ONTOLOGIES_COLLECTION="ontologies"  
 ```
+5. Run the test files from the src/tests directory
+```
+python .\src\tests\test_abbreviation.py
+python .\src\tests\test_lemma_funtionalities.py
+python .\src\tests\test_sentence_functionalities.py
+```
 
 # Functionalities
 Due to the structure of the RG entries we implemented the embedding and
 similarity search for two different data types: Lemmas and Sentences.
 A lemma contains a header and one or more subentries, that each are
 read by concatinating $<header_text> + <subentry_text>,$ whereas a
-sentence is a string that stands on its own.
+sentence just is a string that stands on its own.
 
 ## Lemmas (Build for RG Entries)
-### Embedding
-lemma_embedding() takes a number of json files containing lemmas,
-embeds the individual entries using a SentenceTransformer embedding
-model and saves them in a FAISS vectorstore. 
-As this takes a while, the method examines whether the vectorstore
-for the spezific embedding model already exists and only embeds volumes
-which are not yet in the vectorstore. 
-Each lemma has to have a unique id number.
+### Resolving Abbreviations
+Resolving the abreviations used in the lemmas may lead to embeddings
+with a greater quality.
 
-Example:
+**Example resolved lemma**
 ```
-model = SentenceTransformer('all-mpnet-base-v2')
-# Embed rg1 and rg3 using the 'all-mpnet-base-v2' SentenceTransformer
-lemma_embedding([1, 3], model, 'all-mpnet', True)
+{
+  "id": "10300002",
+  "header": "Albericus archidiac. Poznan. ac nuntius et secr. Wladislai regis Polon.",
+  "subentries": [
+    "salc. cond. 5 apr. 1410 V 339 89v."
+  ],
+  "resolved_header": "Albericus archidiac. Poznaniensis ac nuntius etas secretarius Wladislai regis Polon.",
+  "resolved_subentries": [
+    "salc. cond. 5 aprilis 1410 V 339 89v."
+  ]
+}
 ```
+As can be seen above not all abbreviations are resolved. This is due
+to the fact, that not all abbreviations have only one possible
+solution.
+
+resolve_abbreviations_for_regest_list_mongodb() tries to resolve the
+abbreviations of all input ids and adds their resolved versions to
+their entry in the MongoDB
 
 Input:
-- model (SentenceTransformer): Used to embed the individual entries
-- model_name (str): The name of the embedding model to use
-- resolved (bool): If True, embeds regests with resolved abbreviations
+- regest_ids (List[str]): List of regest IDs to process
+
+Output:
+dict: Summary of results
+
+### Embedding
+embed_lemma() embeds the individual entries from a MongoDB using a
+[Hugging Face models](https://huggingface.co/models) embedding model
+and saves them in a FAISS vectorstore. 
+As this takes a while, the method examines whether the vectorstore
+for the spezific embedding model already exists and only embeds entries
+which are not yet in the vectorstore. 
+Each lemma has to have an unique id.
+
+Input:
+- vs_path (str): Path to the vectorstore, for example:
+  "src/RG_embedded/all-mpnet-base-v2_resolved". The naming convention
+  for the vectorstores is "<model_name>_<(un)resolved>", depending on
+  whether the abbreviations in the entries are resolved or not
+- model_name (Optional[str]): Official name of the model, incase name
+  in vs_path differs from huggingface model (eg name is abbreviated)
 
 Output:
 None: Creates/updates FAISS index file
 
+Example:
+```
+# Creates a vectorstore using resolved abbreviations and the
+# "all-mpnet-base-v2" model
+# Regest entries are taken from MongoDB spezified in env file
+from src.embedding.lemma_embedding import embed_lemma
+embed_lemma("src/RG_embedded/all-mpnet-base-v2_resolved")
+```
+
 ### Similarity search
-lemma_similarity_search() retrieves the top-N most similar entries to a
+search_lemma() retrieves the top-N most similar entries to a
 given lemma id from the specified search space. This method treats each
 subentry (sublemma) of the inquiry ID as its own search vector.
 The found results are merged in the selection_logic().
 
-Returns a list of tuples (Lemma_ID, similarity)
-
-Example:
-Searches the Top 3 most similar IDs in range(10100001, 10102998) to the
-input ID '10700002' using the vectorstore of the all-mpnet-base-v2
-SentenceTransformer with resolved abbreviations.
-```
-retrieve_top_similar_ids('10700002', 'all-mpnet', 3, [str(i) for i in range(10100001, 10102998)], True)
-```
-
 Input:
-- input_id (str): lemma id, needs to be in the vectorstore
+- input_id (str): lemma id, needs to be in the vectorstore.
   If not: try sentence_search instead
-- index_path (Path): Path to the vectorstore
+- vs_path (str): Path to the vectorstore, for example:
+  "src/RG_embedded/all-mpnet-base-v2_resolved"
 - n (int): number of hits to return
-- search_space (list[str]|None): Ids within the store that
-  should be looked at
+- search_space (list[str]|None): Ids within the store that should be
+  looked at
 
 Output:
-$<Results>$ object, defined in search_classes.py
+$<SimilaritySearchResults>$ object, defined in search_classes.py
 Contains a list[tuple[str, float]] that can be retrieved with
 get_results(). Each tuple contains a found lemma and its similarity
 score.
 
+Example:
+```
+# Searches for the 10 most similar ids to input_id in the vectorstore
+# Result is dependent on the vectorstore contents
+from src.embedding.lemma_similarity_search import search_lemma
+id = "10300001" # Id must be in vectorstore
+search_lemma(id, "src/RG_embedded/all-mpnet-base-v2_resolved", 10).get_result()
+```
+
 ## Sentences
 ### Embedding
-sentence_embedding() embeds the entries of a list[str]. The data
+embed_sentence() embeds the entries of a list[str]. The data
 divition in "sentences" should happen upstream, as the best divition
 method is highly dependent on the data.
 The new embedding data will be appended to the vectorstore in case it
 already exists.
 
-Example:
-```
-text_lst = ["I have a car", "I love sunshine", "Tommorow I will be going to the swimming pool", "You are cooking"]
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-INDEX_PATH = PROJECT_ROOT / 'sentence_store'
-embed_data(text_lst, SentenceTransformer('all-mpnet-base-v2'), INDEX_PATH)
-```
 Input:
 - data (list[str]): Each string will be embedded and added to the
   store
-- model (SentenceTransformer): Will be used to embed the data
-- index_path (Path): Vectorstore will be generated at this position
+- vs_path (str): Path to the vectorstore, for example:
+  "src/vectorstores/all-mpnet-base-v2"
+- model_name (Optional[str]): Official name of the model, incase name
+  in vs_path differs from huggingface model
 
 Output:
 None: Creates/updates FAISS index file
 
-### Similarity Search
-Retrieves the top-N most similar entries to a given sentence. The
-sentence will not be added to the vector store.
-Sentence similarity can be performed on a vector store containing rg
-volumes.
-
-Returns a list of tuples (Lemma_ID, similarity)
-
 Example:
 ```
-model = SentenceTransformer("all-mpnet-base-v2")
-sentence = 'The weather is gread today'
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-INDEX_PATH = PROJECT_ROOT / 'sentence_store'
-# Searches for the top 3 most similar hits.
-sentence_search(sentence, INDEX_PATH, 3, model)
+from src.embedding.sentence_embedding import embed_sentence
+text_lst = ["I have a car", "I love sunshine", "Tommorow I will be going to the swimming pool", "You are cooking"]
+embed_sentence(text_lst, "src/vectorstores/all-mpnet-base-v2")
 ```
+
+### Similarity Search
+search_sentence() retrieves the top-N most similar entries to a given
+sentence. The sentence will not be added to the vector store.
+Sentence similarity can also be performed on a vector store containing
+rg volumes.
 
 Input:
 - sentence (str): Sentence for which to search for similar sentences
@@ -188,7 +225,18 @@ Input:
   should be looked at
 
 Output:
-$<Results>$ object, defined in search_classes.py
+$<SimilaritySearchResults>$ object, defined in search_classes.py
 Contains a list[tuple[str, float]] that can be retrieved with
 get_results(). Each tuple contains a found lemma and its similarity
 score.
+
+Example:
+```
+from src.embedding.sentence_similarity_search import search_sentence
+sentence = 'The weather is great today'
+search_sentence(sentence, "src/vectorstores/all-mpnet-base-v2", 10).get_result()
+```
+Returns:
+```
+[('1', 0.46534), ('2', 0.41242), ('3', 0.22333), ('0', 0.1465)]
+```

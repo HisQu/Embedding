@@ -2,26 +2,16 @@
 This module provides quality of life features for embedding regest
 volumes. It is to use embed_rg() for embeding regests
 '''
-import json
 import sys
 import os
+from typing import Optional
 from pathlib import Path
-import time
 from typing import Any
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
 import faiss
-import pandas as pd
-import re
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
-
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
-SRC_DIR = PROJECT_ROOT / "src"
-DATA_DIR = SRC_DIR / "data"
-DATA_META_DIR = DATA_DIR / "meta"
 
 from embedding.resolve_abbreviations import resolve_abbreviations_for_regest_list_mongodb
 
@@ -49,7 +39,6 @@ async def fetch_all_regests() -> list[dict[str, Any]]:
         os.getenv("MONGO_DB", "UserData"), 
         os.getenv("RG_RAW_COLLECTION", "RG_raw")
     )
-    
     # Get all regests
     cursor = collection.find({})
     regests = await cursor.to_list(length=None)
@@ -129,22 +118,38 @@ def get_text_from_regest(regest_doc: dict[str, Any], resolved: bool) -> str:
     
     return full_text.strip()
 
-async def embed_regest(model: SentenceTransformer, model_name: str, resolved: bool = True):
+async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
     '''
     Embeds all regests from MongoDB using the specified model.
+    The provided path to the vector store should follow this naming
+    convention: <model_name>_<(un)resolved>
     
     Args:
-        model (SentenceTransformer): Used to embed the individual entries
-        model_name (str): The name of the embedding model to use
-        resolved (bool): If True, uses resolved abbreviations
-        
+        vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/all-mpnet-base-v2_resolved"
+        model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
     Returns:
         None: Creates/updates FAISS index file
     '''
-    RG_EMBEDDED_DIR.mkdir(exist_ok=True)
+    index_path = Path(vs_path)
+    try:
+        index_path.parent.mkdir(exist_ok=True, parents=True)
+    except Exception as e:
+        raise ValueError(f"Invalid vector store path provided: {vs_path}") from e
 
-    res = 'resolved' if resolved else 'unresolved'
-    index_path = RG_EMBEDDED_DIR / f'{model_name}_{res}'
+    try:
+        model_name, res = vs_path.split("/")[-1].split('_')
+    except Exception as e:
+        raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>_<(un)resolved> convention") from e
+    
+    try:
+        if model_str is None:
+            model = SentenceTransformer(model_name)
+        else:
+            model = SentenceTransformer(model_str)
+    except Exception as e:
+        raise RuntimeError(f"Failed to load embedding model '{model_str or model_name}': {e}") from e
+    
+    resolved = res == "resolved"
 
     if index_path.exists():
         index = faiss.read_index(str(index_path))
@@ -244,7 +249,7 @@ if __name__ == "__main__":
     import asyncio
     async def main():
 
-        await embed_regest(SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
+        await embed_lemma("src/RG_embedded", SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
 
         # models_to_process = [
         #     {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},

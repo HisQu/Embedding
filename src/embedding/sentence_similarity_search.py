@@ -5,46 +5,55 @@ found IDs and their similarity scores
 '''
 
 import time
+from typing import Optional
 from pathlib import Path
 import numpy as np
 import faiss
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import normalize
 from .retrieve_top_examples import retrieve_top_n_ids
-from .search_classes import Results
+from .search_classes import SimilaritySearchResults
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-def sentence_search(
+def search_sentence(
     sentence: str,
-    index_path: Path,
+    vs_path:str,
     n: int,
-    model: SentenceTransformer,
-    search_space: list[str]|None = None
-) -> Results:
+    search_space: list[str]|None = None,
+    model_str: Optional[str] = None
+) -> SimilaritySearchResults:
     '''
     Searches for similar sentences from a vectorstore to an
     input sentence. 
     
-    :args:
-    - sentence (str): Sentence for which to search for similar sentences
-    - index_path (Path): Path to the vectorstore
-    - n (int): number of hits to return
-    - model (SentenceTransformer): Used to embed the input sentence
-    - search_space (list[str]|None): Ids within the store that
-    should be looked at
+    Args:
+        sentence (str): Sentence for which to search for similar sentences
+        vs_path (str): Path to the vectorstore, for example: "src/vectorstores/all-mpnet-base-v2"
+        n (int): number of hits to return
+        search_space (list[str]|None): Ids within the store that should be looked at
+        model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
     
-    :returns:
-    Results
-    Contains a list[tuple[str, float]]
-    Each tuple contains a found lemma and its similarity score
+    Returns:
+        SimilaritySearchResults: Contains a list[tuple[str, float]], Each tuple contains a found lemma and its similarity score
     '''
+    index_path = Path(vs_path)
+
+    try:
+        model_name = vs_path.split("/")[-1]
+    except Exception as e:
+        raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>") from e
+
+    if model_str is None:
+        model = SentenceTransformer(model_name)
+    else:
+        model = SentenceTransformer(model_str)
+
+    # Load FAISS index
     if not index_path.exists():
         raise FileNotFoundError(
-            f"Index-file not found under: {index_path}\n"
-            f"Please generate the index by running the embedding script on your embedding_data file."
+            f"Index file not found: {index_path}\n"
+            f"Please generate the index using the lemma_embedding script."
         )
-    index = faiss.read_index(str(index_path))
+    index = faiss.read_index(vs_path)
     all_ids_list = faiss.vector_to_array(index.id_map).tolist()
 
     # Consturcts the vectorstore from the search space
@@ -67,12 +76,12 @@ def sentence_search(
 if __name__ == "__main__":
     # Sample Usage for the sentence similarity search function
     INPUT_SENTENCE = 'Jacobus Holk consul civitas Lubic. cum uxore de locis interdictis 20 februarius 1413 L 160 211v.'
-    INDEX_PATH = PROJECT_ROOT / 'sentence_store'
+    INDEX_PATH = 'sentence_store'
     HITS = 5
     try:
         start = time.time()
         MODEL = SentenceTransformer("all-mpnet-base-v2")
-        results = sentence_search(INPUT_SENTENCE, INDEX_PATH, HITS, MODEL)
+        results = search_sentence(INPUT_SENTENCE, "all-mpnet-base-v2", HITS, MODEL).get_result()
         end = time.time()
         duration = end - start
         print(f"Top {HITS} similar sentences to sentence '{INPUT_SENTENCE[:30]}...':")

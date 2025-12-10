@@ -9,13 +9,10 @@ from pathlib import Path
 import time
 import numpy as np
 from .selection_logic import selection_logic
-from .search_classes import QueryInfo, Results
+from .search_classes import QueryInfo, SimilaritySearchResults
 from .retrieve_top_examples import retrieve_top_n_ids
 import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-RG_EMBEDDED_DIR = PROJECT_ROOT / "RG_embedded"
 
 async def get_query_info_list(
     input_id: str,
@@ -76,37 +73,36 @@ def get_vectorstore_selector(
         subset_ids = [sl_id for sl_id in all_ids_list if str(sl_id)[:-3] in space_prefixes]
     return faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
 
-
-async def lemma_search(
+async def search_lemma(
     input_id: str,
-    index_path: Path,
     n: int,
+    vs_path: str,
     search_space: list[str]|None = None,
-    ) -> Results:
+    ) -> SimilaritySearchResults:
     '''
     Performs semantic similarity search using MongoDB as data backend.
     Takes a lemma id and performs an index.search() on the vectorstore.
     Searches hits for each sublemma and selects the top n hits via a
     selection logic.
     
-    :args:
-    - input_id (str): lemma id, needs to be in the vectorstore
-    If not: try sentence_search instead
-    - index_path (Path): Path to the vectorstore
-    - n (int): number of hits to return
-    - search_space (list[str]|None): Ids within the store that
-    should be looked at
+    Args:
+        input_id (str): lemma id, needs to be in the vectorstore.\nIf not: try sentence_search instead
+        vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/all-mpnet-base-v2_resolved"
+        n (int): number of hits to return
+        search_space (list[str] |None): Ids within the store that should be looked at
     
-    :returns:
-    Results: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
+    Returns:
+        SimilaritySearchResults: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
     '''
+    index_path = Path(vs_path)
+    
     # Load FAISS index
     if not index_path.exists():
         raise FileNotFoundError(
             f"Index file not found: {index_path}\n"
             f"Please generate the index using the lemma_embedding script."
         )
-    index = faiss.read_index(str(index_path))
+    index = faiss.read_index(vs_path)
 
     # Builds a dictionary, that enables assigning an ID to its index position
     all_ids_list = faiss.vector_to_array(index.id_map).tolist()
@@ -140,9 +136,9 @@ async def lemma_search(
     results_per_query = retrieve_top_n_ids(sublemma_ids, index, n * 5, selector)
     
     # Selects the top n hits for the query lemma out of the subentry results
-    results = selection_logic(input_id, query_info_list, results_per_query, n)
+    similarity_search_results = selection_logic(input_id, query_info_list, results_per_query, n)
 
-    return results
+    return similarity_search_results
 
 if __name__ == "__main__":
     pass

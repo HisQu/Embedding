@@ -5,7 +5,7 @@ similar vectors from the vector store to the search vector
 '''
 
 import numpy as np
-from .search_classes import Results
+from .search_classes import SimilaritySearchResults
 import faiss
 
 def retrieve_top_n_ids(
@@ -13,23 +13,19 @@ def retrieve_top_n_ids(
     index: faiss.IndexIDMap,
     n: int,
     selector: faiss.IDSelectorArray
-) -> list[Results]:
+) -> list[SimilaritySearchResults]:
     '''
     Retrieve_top_n performs an index.search on the given index and
     returns the n most similar vectors to the search_vector.
     
-    :args:
-    - list_input_ids (list[str]): List of ids for which to perform the
-    similarity search
-    - index (faiss.IndexIDMap): Index on which to perform the search
-    - n (int): Number of hits to return
-    - selector (faiss.IDSelectorArray): Contains a subset of the
-    vectorstore, from which the hits should be selected
+    Args:
+        list_input_ids (list[str]): List of ids for which to perform the similarity search
+        index (faiss.IndexIDMap): Index on which to perform the search
+        n (int): Number of hits to return
+        selector (faiss.IDSelectorArray): Contains a subset of the vectorstore, from which the hits should be selected
     
-    :returns:
-    list[Results]
-    Contains the found ids and their similarity score for each of the
-    input_ids
+    Returns
+        list[SimilaritySearchResults]: Contains the found ids and their similarity score for each of the input_ids
     '''
     # List of all Ids from within the vectorstore
     all_ids_list: list[float] = faiss.vector_to_array(index.id_map).tolist()
@@ -50,10 +46,10 @@ def retrieve_top_n_ids(
     params.sel = selector
     distances, ids = index.search(search_vectors, k=n, params=params)
 
-    results_per_query: list[Results] = []
+    results_per_query: list[SimilaritySearchResults] = []
     # Generates Results object for each of the input_ids
     for i, id_ in enumerate(list_input_ids):
-        results_per_query.append(Results(id_))
+        results_per_query.append(SimilaritySearchResults(id_))
         # Looks at each of the ids found by the id_
         for j, neighbor_id in enumerate(ids[i]):
             # Filtering out hits that are part of our inquiry 

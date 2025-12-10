@@ -9,9 +9,8 @@ from pymongo.errors import BulkWriteError
 
 sys.path.append(str(Path(__file__).parent.parent))
 
-from embedding.lemma_embedding import embed_regest
-from embedding.lemma_similarity_search import lemma_search
-from embedding.search_classes import Results
+from embedding.lemma_embedding import embed_lemma
+from embedding.lemma_similarity_search import search_lemma
 
 def to_list_from_subentries(subentries: dict) -> list:
     if not isinstance(subentries, dict):
@@ -118,15 +117,14 @@ async def test_workflow():
     mongo_uri = "mongodb://localhost:27017"
     db_name = "UserData"
     collection_name = "RG_raw"
-    model_name = "all-mpnet"
+    model_name = "all-mpnet-base-v2"
     
     # Set environment variables for test database
     os.environ["MONGO_DB"] = db_name
     os.environ["RG_RAW_COLLECTION"] = collection_name
     
     # Calculate paths
-    embedding_dir = Path(__file__).parent.parent / "RG_embedded"
-    index_path = embedding_dir / f"{model_name}_resolved"
+    index_path = f"src/RG_embedded/{model_name}_resolved"
     
     try:
         print("Loading first entries from rg3.json and adding similar entry...")
@@ -135,19 +133,17 @@ async def test_workflow():
         print("Data insertion completed")
         
         print("\nCreating embeddings...")
-        model = SentenceTransformer('all-mpnet-base-v2')
-        await embed_regest(model, model_name, resolved=True)
+        await embed_lemma(index_path, model_name)
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")
         test_id = "10300001"
-        results_obj = await lemma_search(
+        results_obj = await search_lemma(
             input_id=test_id,
-            index_path=index_path,
-            n=10
+            n=10,
+            vs_path=index_path
         )
         results = results_obj.get_result()
-        print(f"Restults: {results}")
         
         print(f"\nTop 10 similar regests to {test_id} (Achacius Berolczhaimer):")
         print("-" * 70)
@@ -166,7 +162,7 @@ async def test_workflow():
     finally:
         print("\nCleaning up...")
         cleanup_database(mongo_uri, db_name)
-        cleanup_vectorstore(index_path)
+        cleanup_vectorstore(Path(index_path))
         print("Cleanup completed")
 
 if __name__ == "__main__":

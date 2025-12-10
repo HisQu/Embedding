@@ -190,10 +190,10 @@ async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
 async def resolve_abbreviations_for_regest_list_mongodb(regest_ids: list[str]) -> dict:
     '''
     Resolves abbreviations for a list of regests in MongoDB.
-    
+
     Args:
         regest_ids (List[str]): List of regest IDs to process
-        
+
     Returns:
         dict: Summary of results
     '''
@@ -219,7 +219,7 @@ if __name__ == "__main__":
     async def main():
     
         # Example usage, might change id to a valid one
-        result = await resolve_regest_abbreviations_mongodb("10100001")
+        result = await resolve_abbreviations_for_regest_list_mongodb(["10300001"])
         print(f"Result: {result}")
         
     asyncio.run(main())

@@ -4,6 +4,7 @@
 env/
 venv/
 ENV/
+.ENV/
 env.bak/
 venv.bak/
 
@@ -28,3 +29,4 @@ sentence_store
 *.egg-info/
 RG_embedded/
 insert_mongo.py
+vectorstores
