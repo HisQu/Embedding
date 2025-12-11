@@ -76,7 +76,7 @@ def get_vectorstore_selector(
 async def search_lemma(
     input_id: str,
     n: int,
-    vs_path: str,
+    vs_path: str | Path,
     search_space: list[str]|None = None,
     ) -> SimilaritySearchResults:
     '''
