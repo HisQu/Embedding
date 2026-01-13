@@ -78,6 +78,7 @@ async def search_lemma(
     n: int,
     vs_path: str,
     search_space: list[str]|None = None,
+    return_lemmas: bool = True
     ) -> SimilaritySearchResults:
     '''
     Performs semantic similarity search using MongoDB as data backend.
@@ -135,9 +136,14 @@ async def search_lemma(
     # Searches for results for each of the query lemmas subentries
     results_per_query = retrieve_top_n_ids(sublemma_ids, index, n * 5, selector)
     
-    # Selects the top n hits for the query lemma out of the subentry results
-    similarity_search_results = selection_logic(input_id, query_info_list, results_per_query, n)
-
+    if return_lemmas:
+        # Selects the top n hits for the query lemma out of the subentry results
+        similarity_search_results = selection_logic(input_id, query_info_list, results_per_query, n)
+    else:
+        similarity_search_results = SimilaritySearchResults(input_id)
+        for result in results_per_query:
+            similarity_search_results.append(result)
+        
     return similarity_search_results
 
 if __name__ == "__main__":

@@ -136,8 +136,9 @@ Each lemma has to have an unique id.
 
 Input:
 - vs_path (str): Path to the vectorstore, for example:
-  "src/RG_embedded/all-mpnet-base-v2_resolved". The naming convention
-  for the vectorstores is "<model_name>_<(un)resolved>", depending on
+  "src/RG_embedded/sentence-transformers/all-mpnet-base-v2_resolved". 
+  The naming convention for the vectorstores is
+  "<model_name>_<(un)resolved>", depending on
   whether the abbreviations in the entries are resolved or not
 - model_name (Optional[str]): Official name of the model, incase name
   in vs_path differs from huggingface model (eg name is abbreviated)

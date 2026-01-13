@@ -55,7 +55,7 @@ def selection_logic(
 
         # top_hit is the hit with the highest score for the current lemma
         top_hit = results_per_query[result_position[query_id]].results_list[0]
-        full_id_str = top_hit.id_
+        full_id_str = top_hit.result_id
         # used_sublemmmas.add(full_id_str)
         lemma_id_str = full_id_str[:-3]
         sublemma_id_str = full_id_str[-3:].lstrip('0')
@@ -67,7 +67,7 @@ def selection_logic(
         # If lemma not already in results and <n results added: Add hit to result
         if lemma_id_str not in seen_lemmas:
             if len(final_solution.results_list) < n:
-                final_solution.add_result(lemma_id_str, top_hit.score)
+                final_solution.add_result(lemma_id_str, top_hit.score, str(query_id))
                 seen_lemmas.add(lemma_id_str)
         # If lemma already in results: Update the hit in results
         else:
@@ -82,7 +82,7 @@ def selection_logic(
             i = result_position[query_info.query_id]
             # Looking at each hit for each query_info
             for hit in results_per_query[i].results_list:
-                full_id_str = hit.id_
+                full_id_str = hit.result_id
                 lemma_id_str = full_id_str[:-3]
                 sublemma_id_str = full_id_str[-3:].lstrip('0')
 
@@ -96,11 +96,11 @@ def selection_logic(
 
                 # If lemma ID not in seen_candidates: Add to candidate_pool
                 elif lemma_id_str not in seen_candidates:
-                    candidate_pool.add_candidate(lemma_id_str, hit.score, query_length)
+                    candidate_pool.add_candidate(lemma_id_str, hit.score, str(query_info.query_id), query_length)
                     seen_candidates.add(lemma_id_str)
                 # if lemma ID in seen_candidates: Update candidate_pool
                 else:
-                    candidate_pool.update_candidate_list(lemma_id_str, hit.score)
+                    candidate_pool.update_candidate_list(lemma_id_str, hit.score, str(query_info.query_id))
 
         candidate_pool.sort_pool()
         # Add candidates from candidate_pool to final_solution while less than n results found
@@ -108,5 +108,5 @@ def selection_logic(
             if len(final_solution.results_list) == n:
                 break
             hit = candidate_pool.get_hit(i)
-            final_solution.add_result(hit.id_, hit.score)
+            final_solution.add_result(hit.result_id, hit.score, hit.result_id)
     return final_solution

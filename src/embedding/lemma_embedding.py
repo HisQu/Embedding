@@ -127,7 +127,7 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
     convention: <model_name>_<(un)resolved>
     
     Args:
-        vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/all-mpnet-base-v2_resolved"
+        vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/sentence-transformer/all-mpnet-base-v2_resolved"
         model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
     Returns:
         None: Creates/updates FAISS index file
@@ -140,6 +140,7 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
 
     try:
         model_name, res = vs_path.split("/")[-1].split('_')
+        
     except Exception as e:
         raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>_<(un)resolved> convention") from e
     
