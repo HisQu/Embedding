@@ -9,12 +9,16 @@ class Hit:
     found it and the similarity score score (float) between the two
     ids.
     '''
-    def __init__(self, result_id: str, score: float, query_id: str | None = None):
-        self.result_id = result_id
+    def __init__(self, id_: str, score: float, subentry_id: str |None = None):
+        self.result_id = id_
+        self.subentry_id = subentry_id
         self.score = round(score, 5)
-        self.query_id = query_id
 
     def __repr__(self) -> str:
+        if self.subentry_id is not None:
+            return (
+                f'LemmaID = {self.result_id}, SubentryID = {self.subentry_id}, Score = {self.score}'
+            )
         return f'ID = {self.result_id}, Score = {self.score}'
 
 class SimilaritySearchResults:
@@ -34,44 +38,52 @@ class SimilaritySearchResults:
         self.results_list: list[Hit] = []
         self.lemma_id = id_
 
-    def add_result(self, result_id: str, score: float, query_id: str | None = None):
+    def add_result(self, new_hit: Hit):
         '''
         Appends a Hit to the results_list.
         '''
-        if query_id == None:
-            new_hit = Hit(result_id, score)
-            self.results_list.append(new_hit)
-        else:
-            new_hit = Hit(result_id, score, query_id)
-            self.results_list.append(new_hit)
+        self.results_list.append(new_hit)
 
-    def update_result(self, new_hit: Hit):
+    def update_subentry(self, new_hit: Hit):
+        '''
+        Updates the score of the given Hit in the results_list.
+        '''
+        for hit in self.results_list:
+            if new_hit.result_id == hit.result_id and new_hit.subentry_id == hit.subentry_id:
+                hit.score = max(new_hit.score, hit.score)
+                return
+        self.results_list.append(new_hit)
+    
+    def update_lemma(self, new_hit: Hit):
         '''
         Updates the score of the given Hit in the results_list.
         '''
         for hit in self.results_list:
             if new_hit.result_id == hit.result_id:
                 hit.score = max(new_hit.score, hit.score)
+                return
+        self.results_list.append(new_hit)
 
-    def sort_self(self):
+    def sort_self(self, n: int):
         '''
         Sorts the result_list by the heighest score.
         '''
         self.results_list.sort(key=lambda x: x.score, reverse=True)
+        self.results_list = self.results_list[:n]
 
     def __repr__(self) -> str:
-        self.sort_self()
         if type(self.lemma_id) is None:
             return str([hit for hit in self.results_list])
         return f'ID = {self.lemma_id},\nHits ={[str(hit) for hit in self.results_list]}'
 
-    def get_result(self) -> list[tuple[str, float]]:
+    def get_result(self) -> list[tuple[str, str, float]]:
         '''
         Returns the results as a list of tuples containing the hit ids
         and scores.
         '''
-        self.sort_self()
-        return [(str(hit.result_id), float(hit.score)) for hit in self.results_list]
+        if self.results_list[0].subentry_id is not None:
+            return [(str(hit.result_id), str(hit.subentry_id), float(hit.score)) for hit in self.results_list]
+        return [(str(hit.result_id), str(hit.subentry_id), float(hit.score)) for hit in self.results_list]
 
     def append(self, other: "SimilaritySearchResults"):
         self.results_list += other.results_list
@@ -102,14 +114,14 @@ class Candidate:
     original_score and weighed_score, if the new_score is greater than
     the original_score.
     '''
-    def __init__(self, result_id: str, original_score: float, query_id: str, lemma_length: int):
+    def __init__(self, result_id: str, original_score: float, lemma_length: int, subentry_id: str):
         self.result_id = result_id
         self.length = lemma_length
-        self.query_id = query_id
+        self.subentry_id = subentry_id
         self.original_score = original_score
         self.weighed_score = original_score * lemma_length
 
-    def update(self, new_score: float, query_id: str):
+    def update(self, new_score: float, subentry_id: str):
         '''
         Takes a new_score and updates original_score and weighed_score,
         if the new_score is greater than the original_score.
@@ -117,7 +129,7 @@ class Candidate:
         if new_score > self.original_score:
             self.original_score = new_score
             self.weighed_score = new_score * self.length
-            self.query_id = query_id
+            self.subentry_id = subentry_id
 
 class CandidatePool:
     '''
@@ -134,19 +146,19 @@ class CandidatePool:
     def __init__(self):
         self.candidates: list[Candidate] = []
 
-    def add_candidate(self, lemma_id: str, original_score: float, query_id: str, lemma_length: int):
+    def add_candidate(self, lemma_id: str, original_score: float, lemma_length: int, subentry_id: str):
         '''
         Appends a new candidate to the the list.
         '''
-        self.candidates.append(Candidate(lemma_id, original_score, query_id, lemma_length))
+        self.candidates.append(Candidate(lemma_id, original_score, lemma_length, subentry_id))
 
-    def update_candidate_list(self, lemma_id: str, new_score: float, query_id: str):
+    def update_candidate_list(self, lemma_id: str, new_score: float, subentry_id: str):
         '''
         Updates the candidate in case the new_score is better.
         '''
         for can in self.candidates:
             if can.result_id == lemma_id:
-                can.update(new_score, query_id)
+                can.update(new_score, subentry_id)
 
     def sort_pool(self):
         '''
@@ -161,9 +173,9 @@ class CandidatePool:
         '''
         result_id = self.candidates[i].result_id
         score = self.candidates[i].original_score
-        query_id = self.candidates[i].query_id
+        subentry_id = self.candidates[i].subentry_id
         
-        can = Hit(result_id, score, query_id)
+        can = Hit(result_id, score, subentry_id)
         return can
 
     def __repr__(self) -> str:

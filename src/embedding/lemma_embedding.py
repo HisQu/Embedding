@@ -219,7 +219,6 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
                     # Combine header with individual subentry
                     subentry_full_text = header_text + " " + subentry_text
                     
-                    # sub_vector = model.encode(str(subentry_full_text), show_progress_bar=False)
                     encoded_input = tokenizer(subentry_full_text, return_tensors="pt")
                     with torch.no_grad():
                         model_output = model(**encoded_input)

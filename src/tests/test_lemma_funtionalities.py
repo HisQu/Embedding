@@ -11,6 +11,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 from embedding.lemma_embedding import embed_lemma
 from embedding.lemma_similarity_search import search_lemma
+from embedding.sentence_similarity_search import search_sentence
 
 def to_list_from_subentries(subentries: dict) -> list:
     if not isinstance(subentries, dict):
@@ -132,25 +133,104 @@ async def test_workflow():
         insert_data(test_data, mongo_uri, db_name, collection_name)
         print("Data insertion completed")
         
+        # Testing embed_lemma()
         print("\nCreating embeddings...")
         await embed_lemma(index_path, model_name)
         print("Embedding creation completed")
         
-        print("\nPerforming similarity search...")
         test_id = "10300001"
+
+        # Testing Lemma -> Lemma functionality
+        print("\n" + "-" * 70)
+        print(f"1. Searching for similar Lemmas to Lemma {test_id}")
+        print("-" * 70)
         results_obj = await search_lemma(
             input_id=test_id,
             n=10,
-            vs_path=index_path
+            vs_path=index_path,
+            search_space=None,
+            return_lemma=True
         )
         results = results_obj.get_result()
         
-        print(f"\nTop 10 similar regests to {test_id} (Achacius Berolczhaimer):")
-        print("-" * 70)
+        print(f"\nTop 10 similar lemmas to lemma {test_id} (Achacius Berolczhaimer):")
+        print("-" * 50)
         
         if results:
-            for i, (regest_id, score) in enumerate(results, 1):
+            for i, (regest_id, _, score) in enumerate(results, 1):
                 print(f"{i:2d}. ID: {regest_id} | Score: {score:.4f}")
+        else:
+            print("No results found!")
+        
+        # Testing Lemma -> Subentry functionality
+        print("\n" + "-" * 70)
+        print(f"2. Searching for similar subentries/ sentences to Lemma {test_id}")
+        print("-" * 70)
+        results_obj = await search_lemma(
+            input_id=test_id,
+            n=10,
+            vs_path=index_path,
+            search_space=None,
+            return_lemma=False
+        )
+        results = results_obj.get_result()
+        
+        print(f"\nTop 10 similar subentries to {test_id} (Achacius Berolczhaimer):")
+        print("-" * 50)
+        
+        if results:
+            for i, (regest_id, subentry_id, score) in enumerate(results, 1):
+                print(f"{i:2d}. Subentry {subentry_id} of Lemma {regest_id} | Score: {score:.4f}")
+        else:
+            print("No results found!")
+        
+        # Testing Sentence -> Lemma functionality
+        print("\n" + "-" * 70)
+        print(f"3. Searching for similar Lemmas to subentry 1 of id 10300002")
+        print("-" * 70)
+        sentence = 'Albericus archidiac. Poznan. ac nuntius et secr. Wladislai regis Polon. salc. cond. 5 apr. 1410 V 339 89v.'
+        results_obj = await search_sentence(
+            sentence=sentence,
+            n=10,
+            vs_path=index_path,
+            search_space=None,
+            model_str=model_name,
+            lemma_structure=True,
+            return_lemma=True
+        )
+        results = results_obj.get_result()
+        
+        print("\nTop 10 similar subentries to subentry 1 of id 10300002 (Albericus archidiac.):")
+        print("-" * 50)
+        
+        if results:
+            for i, (regest_id, _, score) in enumerate(results, 1):
+                print(f"{i:2d}. ID: {regest_id} | Score: {score:.4f}")
+        else:
+            print("No results found!")
+        
+        # Testing Sentence -> Sentence functionality
+        print("\n" + "-" * 70)
+        print(f"4. Searching for similar subentries to subentry 1 of id 10300002")
+        print("-" * 70)
+        sentence = 'Albericus archidiac. Poznan. ac nuntius et secr. Wladislai regis Polon. salc. cond. 5 apr. 1410 V 339 89v.'
+        results_obj = await search_sentence(
+            sentence=sentence,
+            n=10,
+            vs_path=index_path,
+            search_space=None,
+            model_str=model_name,
+            lemma_structure=True,
+            return_lemma=False
+        )
+        results = results_obj.get_result()
+        
+        print("\nTop 10 similar subentries to subentry 1 of id 10300002 (Albericus archidiac.):")
+        print("-" * 50)
+        
+        if results:
+            for i, (regest_id, subentry_id, score) in enumerate(results, 1):
+                print(f"{i:2d}. Subentry {subentry_id} of Lemma {regest_id} | Score: {score:.4f}")
         else:
             print("No results found!")
             

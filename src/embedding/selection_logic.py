@@ -4,7 +4,7 @@ Please consult the tutorial on how to implement your own
 selection_logic in case you are interested in that.
 '''
 
-from .search_classes import QueryInfo, SimilaritySearchResults, CandidatePool
+from .search_classes import QueryInfo, SimilaritySearchResults, CandidatePool, Hit
 
 def selection_logic(
     input_id: str,
@@ -67,7 +67,7 @@ def selection_logic(
         # If lemma not already in results and <n results added: Add hit to result
         if lemma_id_str not in seen_lemmas:
             if len(final_solution.results_list) < n:
-                final_solution.add_result(lemma_id_str, top_hit.score, str(query_id))
+                final_solution.add_result(Hit(lemma_id_str, top_hit.score, sublemma_id_str))
                 seen_lemmas.add(lemma_id_str)
         # If lemma already in results: Update the hit in results
         else:
@@ -81,7 +81,7 @@ def selection_logic(
             query_length = query_info.length
             i = result_position[query_info.query_id]
             # Looking at each hit for each query_info
-            for hit in results_per_query[i].results_list:
+            for hit in results_per_query[i].results_list[1:]:
                 full_id_str = hit.result_id
                 lemma_id_str = full_id_str[:-3]
                 sublemma_id_str = full_id_str[-3:].lstrip('0')
@@ -92,11 +92,11 @@ def selection_logic(
 
                 # If lemma ID already in results: Update hit in results
                 if lemma_id_str in seen_lemmas:
-                    final_solution.update_result(hit)
+                    final_solution.update_lemma(Hit(lemma_id_str, hit.score, sublemma_id_str))
 
                 # If lemma ID not in seen_candidates: Add to candidate_pool
                 elif lemma_id_str not in seen_candidates:
-                    candidate_pool.add_candidate(lemma_id_str, hit.score, str(query_info.query_id), query_length)
+                    candidate_pool.add_candidate(lemma_id_str, hit.score, query_length, sublemma_id_str)
                     seen_candidates.add(lemma_id_str)
                 # if lemma ID in seen_candidates: Update candidate_pool
                 else:
@@ -108,5 +108,5 @@ def selection_logic(
             if len(final_solution.results_list) == n:
                 break
             hit = candidate_pool.get_hit(i)
-            final_solution.add_result(hit.result_id, hit.score, hit.result_id)
+            final_solution.add_result(hit)
     return final_solution

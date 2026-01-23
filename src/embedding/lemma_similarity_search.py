@@ -9,7 +9,7 @@ from pathlib import Path
 import time
 import numpy as np
 from .selection_logic import selection_logic
-from .search_classes import QueryInfo, SimilaritySearchResults
+from .search_classes import QueryInfo, SimilaritySearchResults, Hit
 from .retrieve_top_examples import retrieve_top_n_ids
 import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id
@@ -73,12 +73,25 @@ def get_vectorstore_selector(
         subset_ids = [sl_id for sl_id in all_ids_list if str(sl_id)[:-3] in space_prefixes]
     return faiss.IDSelectorArray(np.array(subset_ids, dtype=np.int64))
 
+def get_results(
+    results_per_query: list[SimilaritySearchResults],
+    input_id: str,
+    n: int
+    ) -> SimilaritySearchResults:
+    similarity_search_results = SimilaritySearchResults(input_id)
+    for result in results_per_query:
+        for hit in result.results_list:
+            similarity_search_results.update_subentry(Hit(hit.result_id[:-3], hit.score, hit.result_id[-3:].lstrip('0')))
+    similarity_search_results.sort_self(n)
+
+    return similarity_search_results
+
 async def search_lemma(
     input_id: str,
     n: int,
     vs_path: str,
     search_space: list[str]|None = None,
-    return_lemmas: bool = True
+    return_lemma = True
     ) -> SimilaritySearchResults:
     '''
     Performs semantic similarity search using MongoDB as data backend.
@@ -136,14 +149,22 @@ async def search_lemma(
     # Searches for results for each of the query lemmas subentries
     results_per_query = retrieve_top_n_ids(sublemma_ids, index, n * 5, selector)
     
-    if return_lemmas:
-        # Selects the top n hits for the query lemma out of the subentry results
-        similarity_search_results = selection_logic(input_id, query_info_list, results_per_query, n)
+    
+    if return_lemma:
+        # Selects the top n hits for the query lemma out of the
+        # subentry results using selection_logic()
+        similarity_search_results = selection_logic(
+            input_id, query_info_list, results_per_query, n
+        )
+    
     else:
-        similarity_search_results = SimilaritySearchResults(input_id)
-        for result in results_per_query:
-            similarity_search_results.append(result)
+        # Selects the top n hits found for the query lemma. Contains
+        # each subentry max one time, with its highest score 
+        similarity_search_results = get_results(
+            results_per_query, input_id, n
+        )
         
+
     return similarity_search_results
 
 if __name__ == "__main__":
