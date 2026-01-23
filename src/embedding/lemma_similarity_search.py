@@ -96,17 +96,20 @@ async def search_lemma(
     '''
     Performs semantic similarity search using MongoDB as data backend.
     Takes a lemma id and performs an index.search() on the vectorstore.
-    Searches hits for each sublemma and selects the top n hits via a
-    selection logic.
+    Searches hits for each sublemma and either selects the top n hits
+    via a selection logic or just returns the top n most similar
+    sublemmas.
     
     Args:
         input_id (str): lemma id, needs to be in the vectorstore.\nIf not: try sentence_search instead
         vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/all-mpnet-base-v2_resolved"
         n (int): number of hits to return
         search_space (list[str] |None): Ids within the store that should be looked at
+        return_lemma (bool): Determines whether results are treated like lemmas or sentences
     
     Returns:
-        SimilaritySearchResults: Contains a list[tuple[str, float]] Each tuple contains a found lemma and its similarity score
+        SimilaritySearchResults: Contains a list[tuple[str, str, float]]
+        Each tuple contains a lemma, its subentry that produced the similarity score as well as the score
     '''
     index_path = Path(vs_path)
     

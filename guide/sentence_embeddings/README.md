@@ -2,13 +2,12 @@
 - [Table of contents](#table-of-contents)
 - [Embeddings](#embeddings)
   - [Sentence embeddings](#sentence-embeddings)
-- [SentenceTransformers](#sentencetransformers)
+- [Creating sentence embeddings](#creating-sentence-embeddings)
   - [1. Tokenizing the input sentence](#1-tokenizing-the-input-sentence)
   - [2. Process the tokens through the model](#2-process-the-tokens-through-the-model)
     - [Contextual differences](#contextual-differences)
-  - [3. Calculating the mean of the token embeddings](#3-calculating-the-mean-of-the-token-embeddings)
+  - [3. Pooling the token embeddings](#3-pooling-the-token-embeddings)
     - [Different types of pooling](#different-types-of-pooling)
-    - [Changing the pooling method](#changing-the-pooling-method)
   - [4. Normalizing the embeddings to a unit length](#4-normalizing-the-embeddings-to-a-unit-length)
 
 # Embeddings
@@ -26,25 +25,12 @@ Sentence embeddings are vector representations of sequencies of tokens.
 We are using them to search for semanticly similiar entries in the
 Repertorium Germanicum or similar data sets.
 
-# SentenceTransformers
-The Python module SentenceTransformers provide simple and intuitive way
-to create  sentence embeddings with the
+# Creating sentence embeddings
+embed_lemma() and embed_sentence() create the embeddings using
 [hugging face models](https://huggingface.co/models).
 Huggingface provides a number of different embedding models including some
 which were trained on latin.
 
-**Example**
-```
-import numpy as np
-from sentence_transformers import SentenceTransformer
-from sklearn.preprocessing import normalize
-
-model = SentenceTransformer('all-mpnet-base-v2')
-text = "This sentence will be embedded."
-vector = model.encode(text)
-vector = normalize(np.array(vector).reshape(1, -1), axis=1, norm='l2').astype('float32')
-```
-The code above does the follwing four steps for us:
 
 ## 1. Tokenizing the input sentence
 When using transformers we are splitting the text in tokens instead of
@@ -130,7 +116,7 @@ tensor([[0.5453]], grad_fn=<MmBackward0>)
 ```
 -> The two embeddings for 'cat' only have a similarity of 54.5 %.
 
-## 3. Calculating the mean of the token embeddings
+## 3. Pooling the token embeddings
 The generated vectors now go through pooling, which combines them into
 one vector. 
 
@@ -166,16 +152,6 @@ Taking the maximum value of each dimension of the token embeddings
 3. \[CLS\] pooling (BERT)  
 Using the embedding corresponding to the \[CLS\] token at the beginning
 of the sentence
-
-### Changing the pooling method
-```
-from sentence_transformers import models, SentenceTransformer
-
-transformer = models.Transformer('all-mpnet-base-v2')
-pooling = models.Pooling(transformer.get_word_embedding_dimension(), pooling_mode="max")
-
-model = SentenceTransformer(modules=[transformer, pooling])
-```
 
 ## 4. Normalizing the embeddings to a unit length
 The two options we have for calculating similarities on our data

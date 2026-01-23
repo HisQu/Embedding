@@ -4,12 +4,10 @@ store, that are the most similar to the input sentence. It returns a
 found IDs and their similarity scores
 '''
 
-import time
 from typing import Optional
 from pathlib import Path
 import numpy as np
 import faiss
-# from sentence_transformers import SentenceTransformer
 import torch
 from transformers import AutoModel, AutoTokenizer
 from sklearn.preprocessing import normalize
@@ -38,6 +36,8 @@ async def search_sentence(
         n (int): number of hits to return
         search_space (list[str]|None): Ids within the store that should be looked at
         model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
+        lemma_structure (bool): Tells the code whether the data is in a lemma format
+        return_lemma (bool): Only important if lemma_structure is true. Decides if lemmas or subentries are returned
     
     Returns:
         SimilaritySearchResults: Contains a list[tuple[str, float]], Each tuple contains a found lemma and its similarity score

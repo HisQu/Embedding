@@ -70,7 +70,6 @@ embed_lemma(
 ```
 **Performing the similarity search on lemmas**
 - input_id needs to be in vectorstore
-- connection to a MongoDB is not needed
 - SimilaritySearchResults contains a list[tuple[str, float]], that may
   be retrieved by using its get_result() method
 ```
@@ -122,7 +121,7 @@ similarity searches, but are neither in the input nor output of
 lemma_search() and sentence_search() except for SimilaritySearchResults
 
 Classes:
-- Hit: Contains an id and a score
+- Hit: Contains an id, optionally a subentry_id and a score
 - SimilaritySearchResults: Contains an id and a list[Hit] of found hits
   for this id
 - QueryInfo: Contains an id, its position in the vectorstore and
