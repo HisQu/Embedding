@@ -19,7 +19,8 @@ import faiss
 def embed_sentence(
     sentences: list[str],
     vs_path: str,
-    model_str: Optional[str] = None
+    model_str: Optional[str] = None,
+    mean_pooling: bool = True
 ):
     '''
     Embeds the data using the model and stores the embeddings in a
@@ -31,6 +32,7 @@ def embed_sentence(
         sentences (list[str]): Each string will be embedded and added to the store
         vs_path (str): Path to the vectorstore, for example: "src/vectorstores/all-mpnet-base-v2"
         model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
+        mean_pooling (bool): If True: mean pooling, else: max pooling
     Returns:
         None: Creates/updates FAISS index file
     '''
@@ -70,7 +72,6 @@ def embed_sentence(
     # Contains all ids within the vectorstore
     all_ids_list= faiss.vector_to_array(index.id_map)
     all_ids_list = list(map(int, all_ids_list))
-    len_data = len(sentences)
 
     # If vectorstore is empty, all ids will be given an id that is
     # equal to their position in the data, else their position is
@@ -91,7 +92,11 @@ def embed_sentence(
         model_output = model(**encoded_input)
         token_vectors = model_output["last_hidden_state"]
     
-    vectors = torch.mean(token_vectors, dim=1)
+    if mean_pooling:
+        vectors = torch.mean(token_vectors, dim=1)
+    else:
+        vectors = torch.max(token_vectors, dim=1).values
+
     vectors = vectors.detach().cpu().numpy()
     vectors = normalize(vectors, axis=1, norm='l2').astype("float32")
     ids = np.arange(i, i + vectors.shape[0], dtype=np.int64)

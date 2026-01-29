@@ -142,6 +142,7 @@ Input:
   whether the abbreviations in the entries are resolved or not
 - model_name (Optional[str]): Official name of the model, incase name
   in vs_path differs from huggingface model (eg name is abbreviated)
+- mean_pooling (bool): If True: mean pooling, else: max pooling
 
 Output:
 None: Creates/updates FAISS index file
@@ -206,6 +207,7 @@ Input:
   "src/vectorstores/all-mpnet-base-v2"
 - model_name (Optional[str]): Official name of the model, incase name
   in vs_path differs from huggingface model
+- mean_pooling (bool): If True: mean pooling, else: max pooling
 
 Output:
 None: Creates/updates FAISS index file

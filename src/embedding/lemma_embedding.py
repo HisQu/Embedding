@@ -120,7 +120,7 @@ def get_text_from_regest(regest_doc: dict[str, Any], resolved: bool) -> str:
     
     return full_text.strip()
 
-async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
+async def embed_lemma(vs_path: str, model_str: Optional[str] = None, mean_pooling: bool = True):
     '''
     Embeds all regests from MongoDB using the specified model.
     The provided path to the vector store should follow this naming
@@ -129,6 +129,7 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
     Args:
         vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/sentence-transformer/all-mpnet-base-v2_resolved"
         model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
+        mean_pooling (bool): If True: mean pooling, else: max pooling
     Returns:
         None: Creates/updates FAISS index file
     '''
@@ -224,7 +225,10 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
                         model_output = model(**encoded_input)
                         token_vectors = model_output["last_hidden_state"]
                     
-                    sub_vector = torch.mean(token_vectors, dim=1)
+                    if mean_pooling:
+                        sub_vector = torch.mean(token_vectors, dim=1)
+                    else:
+                        sub_vector = torch.max(token_vectors, dim=1).values
                     sub_vector = sub_vector.detach().cpu().numpy()
                     sub_vector = normalize(
                         np.array(sub_vector).reshape(1, -1), axis=1, norm='l2'
