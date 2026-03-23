@@ -50,12 +50,17 @@ def selection_logic(
     # Each lemma gets to add their own top hit.
     for query_info in query_info_list:
         query_id = query_info.query_id
-        if not query_id in result_position.keys():
+        query_position = result_position.get(query_id)
+        if query_position is None:
+            continue
+
+        query_results = results_per_query[query_position].results_list
+        if not query_results:
             continue
 
         # top_hit is the hit with the highest score for the current lemma
-        top_hit = results_per_query[result_position[query_id]].results_list[0]
-        full_id_str = top_hit.result_id
+        top_hit = query_results[0]
+        full_id_str = top_hit.id_
         # used_sublemmmas.add(full_id_str)
         lemma_id_str = full_id_str[:-3]
         sublemma_id_str = full_id_str[-3:].lstrip('0')
@@ -79,10 +84,17 @@ def selection_logic(
         seen_candidates = set()
         for query_info in query_info_list:
             query_length = query_info.length
-            i = result_position[query_info.query_id]
+            i = result_position.get(query_info.query_id)
+            if i is None:
+                continue
+
+            query_results = results_per_query[i].results_list
+            if not query_results:
+                continue
+
             # Looking at each hit for each query_info
-            for hit in results_per_query[i].results_list[1:]:
-                full_id_str = hit.result_id
+            for hit in query_results:
+                full_id_str = hit.id_
                 lemma_id_str = full_id_str[:-3]
                 sublemma_id_str = full_id_str[-3:].lstrip('0')
 
@@ -108,5 +120,5 @@ def selection_logic(
             if len(final_solution.results_list) == n:
                 break
             hit = candidate_pool.get_hit(i)
-            final_solution.add_result(hit)
+            final_solution.add_result(hit.id_, hit.score)
     return final_solution
