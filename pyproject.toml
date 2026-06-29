@@ -22,7 +22,7 @@ dependencies = [
     "numpy>=2.3.4",
     "matplotlib",
     "lxml",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@feature/kisski-gta-models-user-collection",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@main",
 ]
 
 [tool.setuptools.packages.find]
