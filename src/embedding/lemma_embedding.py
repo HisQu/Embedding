@@ -14,6 +14,7 @@ import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
 
 from embedding.resolve_abbreviations import resolve_abbreviations_for_regest_list_mongodb
+from embedding.text_selection import get_header_and_subentries_from_regest
 
 def padding(i: int, digit: int) -> str:
     '''
@@ -90,33 +91,6 @@ async def ensure_abbreviations_resolved(regest_ids: list[str], resolved: bool) -
         print(f"Abbreviation resolution completed for {total_resolved} regests")
     
     return True
-
-def get_text_from_regest(regest_doc: dict[str, Any], resolved: bool) -> str:
-    '''
-    Extract the appropriate text from a MongoDB regest document.
-    
-    Args:
-        regest_doc (Dict): The raw MongoDB document
-        resolved (bool): Whether to use resolved text
-        
-    Returns:
-        str: The combined header and subentries text
-    '''
-    if resolved:
-        # Use resolved fields if available
-        header_text = regest_doc.get('resolved_header', regest_doc.get('header', ''))
-        subentries = regest_doc.get('resolved_subentries', regest_doc.get('subentries', []))
-    else:
-        # Use original fields
-        header_text = regest_doc.get('header', '')
-        subentries = regest_doc.get('subentries', [])
-    
-    # Combine header with all subentries
-    full_text = header_text
-    for subentry in subentries:
-        full_text += " " + subentry
-    
-    return full_text.strip()
 
 async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
     '''
@@ -196,12 +170,9 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
         regest_id = regest_doc['id']
         
         try:
-            # Get subentries count
-            subentries = regest_doc.get('subentries', [])
-            if resolved and 'resolved_subentries' in regest_doc:
-                subentries = regest_doc['resolved_subentries']
-            
-            header_text = regest_doc.get('resolved_header' if resolved else 'header', '')
+            header_text, subentries = get_header_and_subentries_from_regest(
+                regest_doc, resolved
+            )
             
             for k, subentry_text in enumerate(subentries):
                 if subentry_text.strip():
