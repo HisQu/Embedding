@@ -22,7 +22,7 @@ dependencies = [
     "numpy>=2.3.4",
     "matplotlib",
     "lxml",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@3965728",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@3965728478b4164140350b1998fdd6218e0b9f2a",
 ]
 
 [tool.setuptools.packages.find]
