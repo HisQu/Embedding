@@ -11,9 +11,11 @@ import json
 import math
 import os
 import tempfile
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
+from types import MappingProxyType
 from typing import ClassVar, Mapping, Sequence
 
 
@@ -41,13 +43,14 @@ class SearchResult:
 class DocumentIndex:
     """An immutable query index loaded once per process and source revision."""
 
-    _loaded: ClassVar[dict[tuple[Path, str], "DocumentIndex"]] = {}
+    _loaded: ClassVar[OrderedDict[tuple[Path, str], "DocumentIndex"]] = OrderedDict()
     _lock: ClassVar[Lock] = Lock()
+    _max_cached: ClassVar[int] = 3
 
     def __init__(self, payload: dict[str, object], revision: str) -> None:
         if _revision(payload) != revision:
             raise ValueError("document index revision does not match exact contents")
-        if payload.get("schema_version") != 1:
+        if type(payload.get("schema_version")) is not int or payload["schema_version"] != 1:
             raise ValueError("unsupported document index schema")
         dimension = payload.get("dimension")
         if type(dimension) is not int or dimension < 1:
@@ -82,24 +85,27 @@ class DocumentIndex:
         self.model_version = payload["model_version"]
         self.preprocessing_version = payload["preprocessing_version"]
         self.dimension = dimension
-        self.text_hashes: dict[str, str] = hashes
-        self.vectors = normalized
+        self.text_hashes: Mapping[str, str] = MappingProxyType(dict(hashes))
+        self.vectors: Mapping[str, tuple[float, ...]] = MappingProxyType(normalized)
 
     @classmethod
     def load(cls, path: str | Path, index_revision: str) -> "DocumentIndex":
-        """Cache by resolved path and revision; a new revision loads a new index."""
+        """Retain the three most recently used path/revision pairs per process."""
         if len(index_revision) != 64 or any(ch not in "0123456789abcdef" for ch in index_revision):
             raise ValueError("index_revision must be a lowercase SHA-256")
         key = (Path(path).resolve(), index_revision)
         with cls._lock:
             cached = cls._loaded.get(key)
             if cached is not None:
+                cls._loaded.move_to_end(key)
                 return cached
             payload = json.loads(key[0].read_text(encoding="utf-8"))
             if not isinstance(payload, dict) or payload.pop("index_revision", None) != index_revision:
                 raise ValueError("document index revision metadata mismatch")
             index = cls(payload, index_revision)
             cls._loaded[key] = index
+            if len(cls._loaded) > cls._max_cached:
+                cls._loaded.popitem(last=False)
             return index
 
     def similar(

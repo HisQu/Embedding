@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from embedding.document_index import DocumentIndex, write_index
+from embedding.document_index import DocumentIndex, _revision, write_index
 
 
 def sha(value: str) -> str:
@@ -15,6 +15,7 @@ def sha(value: str) -> str:
 
 class DocumentIndexTest(unittest.TestCase):
     def setUp(self) -> None:
+        DocumentIndex._loaded.clear()
         self.temp = tempfile.TemporaryDirectory()
         self.path = Path(self.temp.name) / "index.json"
 
@@ -51,6 +52,28 @@ class DocumentIndexTest(unittest.TestCase):
                          "no_candidate_vectors")
         self.assertEqual(index.similar("q", sha("q"), {}, 2).reason,
                          "no_eligible_candidates")
+
+    def test_cache_is_bounded_and_loaded_content_is_read_only(self) -> None:
+        revisions = [self.write(model_version=str(number)) for number in range(4)]
+        self.assertEqual(len(DocumentIndex._loaded), 0)
+        first = DocumentIndex.load(self.path, revisions[-1])
+        with self.assertRaises(TypeError):
+            first.text_hashes["q"] = "0" * 64
+        with self.assertRaises(TypeError):
+            first.vectors["q"] = (0.0, 1.0)
+        for number in range(4):
+            revision = self.write(model_version=str(number))
+            DocumentIndex.load(self.path, revision)
+        self.assertEqual(len(DocumentIndex._loaded), 3)
+        self.assertNotIn((self.path.resolve(), revisions[0]), DocumentIndex._loaded)
+
+    def test_boolean_schema_version_is_rejected(self) -> None:
+        self.write()
+        payload = json.loads(self.path.read_text(encoding="utf-8"))
+        payload.pop("index_revision")
+        payload["schema_version"] = True
+        with self.assertRaisesRegex(ValueError, "schema"):
+            DocumentIndex(payload, _revision(payload))
 
     def test_manifest_identity_rejects_tampering_and_invalid_export(self) -> None:
         revision = self.write()
