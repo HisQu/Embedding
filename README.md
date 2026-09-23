@@ -60,11 +60,12 @@ information about sentence embeddings and faiss vectorstores.
    # Or on Windows
    \venv\Scripts\activate
    ```
-3. Install all required python packages. This project uses a `pyproject.toml` file to manage dependencies. You can install everything by running `pip` in the project root:
+3. Install the query-only package, or include the build extra for legacy FAISS, model and Mongo workflows. This project uses `pyproject.toml` to manage dependencies:
    ```
    pip install -e .
+   pip install -e '.[build]'
    ```
-   The `-e` flag installs the package in "editable" mode, which is great for development.
+   The first command installs the standard-library `embedding.document_index` query API without heavy dependencies. Use the second command for all existing embedding builders, legacy similarity searches and the tests below. The `-e` flag installs the package in editable mode.
    Should the installation fail due to the MongoDBAPI installation you try to install it locally, follow its installation instructions
    and change the path in the Embedding pytoml to your local path
 4. Set up your [``.env file``](https://github.com/HisQu/.github-private/tree/main/coding-practices/DotEnv) with the necessary Environmental Variables. Never commit .env files → always
