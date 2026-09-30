@@ -40,6 +40,42 @@ Please consult the guide directory for the tutorial or more detailed
 information about sentence embeddings and faiss vectorstores.
 
 # Installation instructions
+
+## Neutral whole-document indexes
+
+`embedding.index_builder.build_index` accepts exact `IndexDocument` values and
+an injected batched encoder. It validates source text, source section hashes,
+code-point spans and duplicate document identities before encoding; the existing
+`DocumentIndex` validates vectors before atomically replacing the export. An
+encoder failure leaves the previous file intact. There is no database access.
+
+The schema-2 manifest includes model ID, exact caller-supplied checkpoint version,
+preprocessing identity, dimension and explicit vector-to-source mappings. Each
+vector maps to one opaque document key, scoped document/revision/full-text hash,
+the complete embedded document span, and source section IDs/spans/hashes. Queries
+resolve that mapping to the caller's document keys and compare the exact document
+hash against eligibility. Ranking remains whole-document cosine similarity;
+section mappings are provenance, not separate section vectors. Unicode offsets
+are half-open Python code-point offsets.
+
+Version 0.3.0 deliberately rejects the prior schema-1 derived files with a rebuild
+instruction. Rebuild those disposable indexes from exact sources; do not relabel
+the old payload or copy numeric RG vector IDs into neutral source mappings. The
+legacy RG/FAISS entry points and external source data are outside this change.
+
+The base package remains standard-library-only. `pip install 'embedding[encode]'`
+installs the optional SentenceTransformer dependency for `LocalSentenceTransformer`.
+This adapter uses the same `SentenceTransformer.encode` API as the existing
+builders, requires an existing local model directory, sets `local_files_only=True`
+and disables remote model code. It never downloads a checkpoint. The caller must
+provide an immutable checkpoint identity that matches those local files, and must
+change that identity when the model/configuration changes. The `build` extra is
+still available for the legacy FAISS and Mongo workflows.
+
+The offline tests verify production, mapping, eligibility, deterministic ranking
+and atomic writes using injected encoders. They do not measure a real model's
+semantic retrieval quality.
+
 ### Prerequisites
 - [Python](https://wiki.python.org/moin/BeginnersGuide/Download) (e.g., from 3.10.1 upwards – see [Python version guide](https://devguide.python.org/versions/))  
 - [Git](https://git-scm.com/)  

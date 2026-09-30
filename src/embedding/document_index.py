@@ -18,6 +18,8 @@ from threading import Lock
 from types import MappingProxyType
 from typing import ClassVar, Mapping, Sequence
 
+from .index_provenance import VectorReference, require_index_identifier
+
 
 def _canonical(value: object) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True,
@@ -50,20 +52,20 @@ class DocumentIndex:
     def __init__(self, payload: dict[str, object], revision: str) -> None:
         if _revision(payload) != revision:
             raise ValueError("document index revision does not match exact contents")
-        if type(payload.get("schema_version")) is not int or payload["schema_version"] != 1:
-            raise ValueError("unsupported document index schema")
+        if type(payload.get("schema_version")) is not int or payload["schema_version"] != 2:
+            raise ValueError("unsupported document index schema; rebuild with explicit source mappings")
         dimension = payload.get("dimension")
         if type(dimension) is not int or dimension < 1:
             raise ValueError("document index dimension must be positive")
         for name in ("model_id", "model_version", "preprocessing_version"):
-            if not isinstance(payload.get(name), str) or not payload[name]:
-                raise ValueError(f"document index {name} must be present")
+            require_index_identifier(payload.get(name))
         hashes = payload.get("text_hashes")
         vectors = payload.get("vectors")
         if not isinstance(hashes, dict) or not isinstance(vectors, dict):
             raise ValueError("document index needs text hashes and vectors")
         if hashes.keys() != vectors.keys():
             raise ValueError("every vector requires one exact text hash")
+        references, document_vectors = _source_mappings(payload.get("references"), hashes)
         normalized: dict[str, tuple[float, ...]] = {}
         for document_id, values in vectors.items():
             if (not isinstance(document_id, str) or not document_id
@@ -87,6 +89,8 @@ class DocumentIndex:
         self.dimension = dimension
         self.text_hashes: Mapping[str, str] = MappingProxyType(dict(hashes))
         self.vectors: Mapping[str, tuple[float, ...]] = MappingProxyType(normalized)
+        self.references: Mapping[str, VectorReference] = MappingProxyType(references)
+        self.document_vectors: Mapping[str, str] = MappingProxyType(document_vectors)
 
     @classmethod
     def load(cls, path: str | Path, index_revision: str) -> "DocumentIndex":
@@ -118,15 +122,18 @@ class DocumentIndex:
             raise ValueError("eligible vector set exceeds 10000 documents")
         if limit == 0 or not eligible:
             return SearchResult((), "no_eligible_candidates")
-        query = self.vectors.get(query_id)
-        if query is None or self.text_hashes.get(query_id) != query_text_sha256:
+        query_vector_id = self.document_vectors.get(query_id)
+        if (query_vector_id is None
+                or self.references[query_vector_id].document.text_sha256 != query_text_sha256):
             return SearchResult((), "missing_query_vector")
+        query = self.vectors[query_vector_id]
         hits = [
             Hit(document_id, sum(a * b for a, b in zip(query, vector)))
             for document_id, text_sha in eligible.items()
             if document_id != query_id
-            and self.text_hashes.get(document_id) == text_sha
-            and (vector := self.vectors.get(document_id)) is not None
+            and (vector_id := self.document_vectors.get(document_id)) is not None
+            and self.references[vector_id].document.text_sha256 == text_sha
+            and (vector := self.vectors.get(vector_id)) is not None
         ]
         hits.sort(key=lambda hit: (-hit.score, hit.document_id))
         if not hits:
@@ -134,18 +141,41 @@ class DocumentIndex:
         return SearchResult(tuple(hits[:limit]))
 
 
+def _source_mappings(
+    value: object, hashes: dict[str, object],
+) -> tuple[dict[str, VectorReference], dict[str, str]]:
+    if not isinstance(value, dict) or value.keys() != hashes.keys():
+        raise ValueError("every vector requires one explicit source mapping")
+    references: dict[str, VectorReference] = {}
+    document_vectors: dict[str, str] = {}
+    for vector_id, raw in value.items():
+        if not isinstance(vector_id, str) or not vector_id:
+            raise ValueError("invalid document index vector ID")
+        reference = VectorReference.parse(raw)
+        if reference.embedded_segment.text_sha256 != hashes[vector_id]:
+            raise ValueError("vector text hash differs from mapped source segment")
+        document_key = reference.document.document_key
+        if document_key in document_vectors:
+            raise ValueError("whole-document index permits one vector per document revision")
+        references[vector_id] = reference
+        document_vectors[document_key] = vector_id
+    return references, document_vectors
+
+
 def write_index(
     path: str | Path, *, model_id: str, model_version: str,
     preprocessing_version: str, dimension: int,
     text_hashes: Mapping[str, str], vectors: Mapping[str, Sequence[float]],
+    references: Mapping[str, VectorReference],
 ) -> str:
     """Atomically export already computed vectors and return their revision."""
     payload: dict[str, object] = {
-        "schema_version": 1, "model_id": model_id,
+        "schema_version": 2, "model_id": model_id,
         "model_version": model_version,
         "preprocessing_version": preprocessing_version,
         "dimension": dimension, "text_hashes": dict(text_hashes),
         "vectors": {key: list(values) for key, values in vectors.items()},
+        "references": {key: reference.to_dict() for key, reference in references.items()},
     }
     revision = _revision(payload)
     DocumentIndex(payload, revision)  # Validate before changing the exported file.

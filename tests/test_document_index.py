@@ -7,10 +7,18 @@ import unittest
 from pathlib import Path
 
 from embedding.document_index import DocumentIndex, _revision, write_index
+from embedding.index_provenance import DocumentReference, SegmentReference, whole_document_reference
 
 
 def sha(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def reference(key: str):
+    return whole_document_reference(
+        DocumentReference(key, "project", "corpus", key, "1", sha(key)), key,
+        (SegmentReference("body", 0, len(key), sha(key)),),
+    )
 
 
 class DocumentIndexTest(unittest.TestCase):
@@ -29,6 +37,7 @@ class DocumentIndexTest(unittest.TestCase):
             text_hashes={key: sha(key) for key in "qabc"},
             vectors={"q": (1.0, 0.0), "a": (0.8, 0.6),
                      "b": (0.8, -0.6), "c": (0.0, 1.0)},
+            references={key: reference(key) for key in "qabc"},
         )
 
     def test_load_once_per_revision_and_deterministic_eligible_search(self) -> None:
@@ -87,13 +96,15 @@ class DocumentIndexTest(unittest.TestCase):
             write_index(
                 self.path, model_id="m", model_version="1",
                 preprocessing_version="p", dimension=2,
-                text_hashes={"x": "a" * 64}, vectors={"x": (0.0, 0.0)},
+                text_hashes={"x": sha("x")}, vectors={"x": (0.0, 0.0)},
+                references={"x": reference("x")},
             )
         with self.assertRaisesRegex(ValueError, "invalid vector norm"):
             write_index(
                 self.path, model_id="m", model_version="1",
                 preprocessing_version="p", dimension=2,
-                text_hashes={"x": "a" * 64}, vectors={"x": (1.7e308, 1.7e308)},
+                text_hashes={"x": sha("x")}, vectors={"x": (1.7e308, 1.7e308)},
+                references={"x": reference("x")},
             )
 
 

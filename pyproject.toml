@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "embedding"
-version = "0.2.0"
+version = "0.3.0"
 description = "Embedding entries in the Reportorium Germanicum"
 readme = "README.md"
 requires-python = ">=3.8"
@@ -17,6 +17,7 @@ authors = [
 dependencies = []
 
 [project.optional-dependencies]
+encode = ["sentence_transformers>=5.1.2"]
 build = [
     "pandas",
     "sentence_transformers>=5.1.2",
