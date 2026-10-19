@@ -61,7 +61,7 @@ class AbbreviationTable:
     @classmethod
     def from_mapping(cls, mapping: LegacyTableMapping, *, name: str,
                      version: str) -> AbbreviationTable:
-        entries = tuple(_entry(key, value) for key, value in mapping.items())
+        entries = entries_from_mapping(mapping)
         return cls(TableIdentity(name, version, _sha256(entries)), entries)
 
     def as_mapping(self) -> dict[str, dict[str, str]]:
@@ -69,9 +69,14 @@ class AbbreviationTable:
         return _legacy_mapping(self.entries)
 
 
+def entries_from_mapping(mapping: LegacyTableMapping) -> tuple[Abbreviation, ...]:
+    """Validated entries of a v1-shaped table, in application order."""
+    return tuple(_entry(key, value) for key, value in mapping.items())
+
+
 def table_sha256(mapping: LegacyTableMapping) -> str:
     """SHA-256 of the table's canonical JSON; line endings and spacing do not count."""
-    return _sha256(tuple(_entry(key, value) for key, value in mapping.items()))
+    return _sha256(entries_from_mapping(mapping))
 
 
 @lru_cache(maxsize=1)

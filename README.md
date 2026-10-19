@@ -163,6 +163,27 @@ against `PACKAGED_TABLE_SHA256`. When `abk_finden()` writes a new table, bump
 `build` extra; its sources `RGAbkVerz.xls` and `Dioc-Abkuerzungen.txt` stay in
 `src/data/meta/`.
 
+**Expanding with a source map.** `expand_abbreviations(text, table)` applies v1's rules
+(whole words, case-insensitive, longest entries first, full stops put back) and returns
+an `Expansion`:
+
+| Field | Meaning |
+|---|---|
+| `expanded_text` | identical to `resolve_text_with_abbreviations(text, table.as_mapping())` |
+| `source_map` | `SourceSpan`s that partition the expanded text; each maps `[expanded_start, expanded_end)` to `[original_start, original_end)` of the original text. `copy`: equal text; `expansion`: an abbreviation was replaced; `inserted`: a full stop put back where the original had none (empty original span) |
+| `applied` | each replacement in order: table key, abbreviation, matched text, expansion and the original span it replaced |
+
+`expansion.original_span(start, end)` maps any expanded span (a hit, an annotation, a
+quote) back to the smallest original span that covers it. Offsets are Python code-point
+offsets. Record `table.identity` next to the result.
+```
+from embedding.abbreviations import expand_abbreviations, load_packaged_table
+expansion = expand_abbreviations("Petrus can. eccl. Fictiv.", load_packaged_table())
+expansion.expanded_text, [span.to_dict() for span in expansion.source_map]
+```
+`resolve_text_with_abbreviations(text, abk_data)` stays as a thin wrapper that returns
+the text only.
+
 Resolving the abreviations used in the lemmas may lead to embeddings
 with a greater quality.
 

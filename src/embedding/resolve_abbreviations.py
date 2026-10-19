@@ -7,12 +7,14 @@ pandas (embedding[build]) and the MongoDB functions need MongoDBAPI
 (embedding[mongo]); both are imported where they are used.
 '''
 import json
-import re
 from pathlib import Path
 from types import ModuleType
 from importlib import import_module
 
-from .abbreviations.table import load_packaged_table, packaged_table_source_path
+from .abbreviations.expansion import expand_with_entries
+from .abbreviations.table import (
+    entries_from_mapping, load_packaged_table, packaged_table_source_path,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
@@ -106,49 +108,22 @@ def abk_finden():
     with open(packaged_table_source_path(), "w", encoding="utf-8") as json_file:
         json.dump(abk_format, json_file, ensure_ascii=False, indent=4)
 
-def reinsert_points(unresolved_text: str, resolved_text: str) -> str:
-    '''
-    Reinserts "." that had been removed for the regular expression.
-    '''
-    resolved_text.strip()
-    word_list = []
-    for word in unresolved_text.replace(',', '').split(' '):
-        if word[-1:] == '.' and word != '.' and word not in word_list and re.search(r'\b' + re.escape(word[:-1]) + r'\b', resolved_text):
-            split = re.split(r'\b' + re.escape(word[:-1]) + r'\b', resolved_text)
-            text = ''
-            for n in range(0, len(split) - 1):
-                text = text + split[n] + word
-            resolved_text = text + split[len(split) - 1]
-            word_list += [word]
-    return resolved_text
-
-
 def resolve_text_with_abbreviations(text: str, abk_data: dict) -> str:
     '''
     Resolves abbreviations in a single text string.
-    
+
+    A thin wrapper around embedding.abbreviations.expand_with_entries,
+    which also returns a map back to the original offsets and the
+    abbreviations applied.
+
     Args:
         text (str): The original text with abbreviations
         abk_data (dict): Dictionary containing abbreviation mappings
-    
+
     Returns:
         str: Text with abbreviations resolved
     '''
-    # Logic copied from abk_ersetzen function
-    resolved_text = text.replace(".", "")
-    
-    for abk in abk_data:
-        abk_kurz = r'\b' + abk_data[abk]['Abkuerzung'] + r'\b'
-        abk_lang = abk_data[abk]['Ausformulierung']
-        
-        resolved_text = re.sub(
-            abk_kurz.replace(".", ""),
-            abk_lang,
-            resolved_text,
-            flags=re.IGNORECASE
-        )
-    
-    return reinsert_points(text, resolved_text)
+    return expand_with_entries(text, entries_from_mapping(abk_data)).expanded_text
 
 async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
     '''
