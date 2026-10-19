@@ -44,14 +44,19 @@ than when embedded alone, and `embed_lemma` did not truncate long texts. The por
 
 ## Later work based on `dev`
 
-Stacked pull requests, each merged into `dev` in order:
+Seven stacked pull requests, opened by the DMW v2 integration work and merged into `dev`
+in order with merge commits, so that a caller can pin one `dev` commit. They are not
+merged into `main`; that stays the owners' review.
 
-| PR | Branch | Gap |
+| PR | Branch | Gap closed |
 |---|---|---|
-| see README | `feature/lazy-heavy-dependencies` | importing the package loads no MongoDBAPI or pandas |
-| | `feature/packaged-abbreviation-table` | `eindeutigeAbk.json` shipped as package data, versioned, with digest |
-| | `feature/expansion-offset-map` | expansion returns an offset map and the abbreviations applied |
-| | `feature/query-by-text-and-vector` | query by free text or vector, configurable bounds |
-| | `feature/incremental-index-manifest` | incremental build and index manifest |
-| | `feature/v1-store-migration` | one-time migration from v1 stores |
-| | `feature/sandbox-cli` | `embedding index build|update|query` for sandboxed tools |
+| #26 | `feature/lazy-heavy-dependencies` | importing the package loads no MongoDBAPI or pandas; `mongo` extra |
+| #27 | `feature/packaged-abbreviation-table` | `eindeutigeAbk.json` shipped as package data, versioned, with digest |
+| #28 | `feature/expansion-offset-map` | expansion returns a source map and the abbreviations applied |
+| #29 | `feature/query-by-text-and-vector` | query by free text or vector; configurable bounds |
+| #30 | `feature/incremental-index-manifest` | incremental build and index manifest; version 0.4.0 |
+| #31 | `feature/v1-store-migration` | one-time migration from v1 stores; `faiss` extra |
+| #32 | `feature/sandbox-cli` | `embedding index build|update|query` and `embedding model fetch` |
+
+#27 has no merge commit of its own: its merge call failed with a GitHub API error, and
+#28's merge brought its commits into `dev`, after which GitHub marked #27 merged.
