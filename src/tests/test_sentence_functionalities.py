@@ -3,38 +3,55 @@ import os
 import sys
 import json
 from pathlib import Path
-from sentence_transformers import SentenceTransformer
-from pymongo import MongoClient, UpdateOne
-from pymongo.errors import BulkWriteError
 
 sys.path.append(str(Path(__file__).parent.parent))
 
 from embedding.sentence_embedding import embed_sentence
 from embedding.sentence_similarity_search import search_sentence
 
+def cleanup_vectorstore(index_path: Path):
+    """Remove the vectorstore file"""
+    try:
+        if index_path.exists():
+            index_path.unlink()
+            print(f"Removed vectorstore: {index_path}")
+    except Exception as e:
+        print(f"Error removing vectorstore: {e}")
+
 async def test_workflow():
+    # Configuration
+    model_name = "sentence-transformers/all-mpnet-base-v2"
+    
     # Calculate paths
-    INDEX_PATH = "src/vectorstores/all-mpnet-base-v2"
+    index_path = f"src/vectorstores/{model_name}"
     
     try:
-        print("\nCreating embeddings...")
-        TEXT_LIST = [
-            "I have a car",
-            "I love sunshine",
-            "Tomorrow I will be going to the swimming pool",
-            "You are cooking"
+        sentences: list[str] = [
+            "I have a car.",
+            "I am loving the sunshine today.",
+            "Tomorrow I will be going to the swimming pool.",
+            "You are cooking."
         ]
-        embed_sentence(TEXT_LIST, INDEX_PATH)
+        embed_sentence(sentences, index_path, model_name)
         print("Embedding creation completed")
         
         print("\nPerforming similarity search...")
-        INPUT_SENTENCE = 'Jacobus Holk consul civitas Lubic. cum uxore de locis interdictis 20 februarius 1413 L 160 211v.'
-        HITS = 5
-        results = search_sentence(INPUT_SENTENCE, INDEX_PATH, HITS).get_result()
-        if results != []:
-            print(f"Top {HITS} similar sentences to sentence '{INPUT_SENTENCE[:40]}...':")
-            for hit in results:
-                print(f"Sentence-ID: {hit[0]} | Similarity {hit[1]}")
+        search_sent = 'The weather is great.'
+        results_obj = await search_sentence(
+            search_sent,
+            index_path,
+            3,
+            None,
+            model_name
+        )
+        results = results_obj.get_result()
+        
+        print(f"\nTop 3 similar regests to {search_sent}:")
+        print("-" * 70)
+        
+        if results:
+            for i, (regest_id, _, score) in enumerate(results, 1):
+                print(f"{i:2d}. ID: {regest_id} | Score: {score:.4f}")
         else:
             print("No results found!")
             
@@ -42,6 +59,11 @@ async def test_workflow():
         
     except Exception as e:
         print(f"Error in test workflow: {e}")
+        
+    finally:
+        print("\nCleaning up...")
+        cleanup_vectorstore(Path(index_path))
+        print("Cleanup completed")
 
 if __name__ == "__main__":
     asyncio.run(test_workflow())

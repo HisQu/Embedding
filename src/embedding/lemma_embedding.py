@@ -8,7 +8,9 @@ from typing import Optional
 from pathlib import Path
 from typing import Any
 import numpy as np
-from sentence_transformers import SentenceTransformer
+import torch
+# from sentence_transformers import SentenceTransformer
+from transformers import AutoModel, AutoTokenizer
 from sklearn.preprocessing import normalize
 import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
@@ -92,15 +94,16 @@ async def ensure_abbreviations_resolved(regest_ids: list[str], resolved: bool) -
     
     return True
 
-async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
+async def embed_lemma(vs_path: str, model_str: Optional[str] = None, mean_pooling: bool = True):
     '''
     Embeds all regests from MongoDB using the specified model.
     The provided path to the vector store should follow this naming
     convention: <model_name>_<(un)resolved>
     
     Args:
-        vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/all-mpnet-base-v2_resolved"
+        vs_path (str): Path to the vectorstore, for example: "src/RG_embedded/sentence-transformer/all-mpnet-base-v2_resolved"
         model_name (Optional[str]): Official name of the model, incase name in vs_path differs from huggingface model
+        mean_pooling (bool): If True: mean pooling, else: max pooling
     Returns:
         None: Creates/updates FAISS index file
     '''
@@ -112,14 +115,19 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
 
     try:
         model_name, res = vs_path.split("/")[-1].split('_')
+        
     except Exception as e:
         raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>_<(un)resolved> convention") from e
     
     try:
         if model_str is None:
-            model = SentenceTransformer(model_name)
+            # model = SentenceTransformer(model_name)
+            tokenizer = AutoTokenizer.from_pretrained(model_name)
+            model = AutoModel.from_pretrained(model_name)
         else:
-            model = SentenceTransformer(model_str)
+            # model = SentenceTransformer(model_str)
+            tokenizer = AutoTokenizer.from_pretrained(model_str)
+            model = AutoModel.from_pretrained(model_str)
     except Exception as e:
         raise RuntimeError(f"Failed to load embedding model '{model_str or model_name}': {e}") from e
     
@@ -129,7 +137,11 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
         index = faiss.read_index(str(index_path))
         print(f"Loaded existing index from {index_path}")
     else:
-        d = len(model.encode('Ich bin ein Test'))
+        # d = len(model.encode('Ich bin ein Test'))
+        test_vector = 'Ich bin ein Test'
+        encoded_input = tokenizer(test_vector, return_tensors="pt")
+        out = model(**encoded_input)
+        d = out["last_hidden_state"].shape[-1]
         index = faiss.IndexFlatIP(d)
         index = faiss.IndexIDMap(index)
 
@@ -179,7 +191,16 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None):
                     # Combine header with individual subentry
                     subentry_full_text = header_text + " " + subentry_text
                     
-                    sub_vector = model.encode(str(subentry_full_text), show_progress_bar=False)
+                    encoded_input = tokenizer(subentry_full_text, return_tensors="pt")
+                    with torch.no_grad():
+                        model_output = model(**encoded_input)
+                        token_vectors = model_output["last_hidden_state"]
+                    
+                    if mean_pooling:
+                        sub_vector = torch.mean(token_vectors, dim=1)
+                    else:
+                        sub_vector = torch.max(token_vectors, dim=1).values
+                    sub_vector = sub_vector.detach().cpu().numpy()
                     sub_vector = normalize(
                         np.array(sub_vector).reshape(1, -1), axis=1, norm='l2'
                     ).astype('float32')
@@ -220,7 +241,7 @@ if __name__ == "__main__":
     import asyncio
     async def main():
 
-        await embed_lemma("src/RG_embedded", SentenceTransformer('all-mpnet-base-v2'), 'all-mpnet', True)
+        await embed_lemma("src/RG_embedded/'all-mpnet-base-v2'_resolved")
 
         # models_to_process = [
         #     {'id': 'all-mpnet-base-v2', 'name': 'all-mpnet'},

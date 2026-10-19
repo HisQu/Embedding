@@ -173,11 +173,13 @@ Each lemma has to have an unique id.
 
 Input:
 - vs_path (str): Path to the vectorstore, for example:
-  "src/RG_embedded/all-mpnet-base-v2_resolved". The naming convention
-  for the vectorstores is "<model_name>_<(un)resolved>", depending on
+  "src/RG_embedded/sentence-transformers/all-mpnet-base-v2_resolved". 
+  The naming convention for the vectorstores is
+  "<model_name>_<(un)resolved>", depending on
   whether the abbreviations in the entries are resolved or not
 - model_name (Optional[str]): Official name of the model, incase name
   in vs_path differs from huggingface model (eg name is abbreviated)
+- mean_pooling (bool): If True: mean pooling, else: max pooling
 
 Output:
 None: Creates/updates FAISS index file
@@ -195,7 +197,11 @@ embed_lemma("src/RG_embedded/all-mpnet-base-v2_resolved")
 search_lemma() retrieves the top-N most similar entries to a
 given lemma id from the specified search space. This method treats each
 subentry (sublemma) of the inquiry ID as its own search vector.
-The found results are merged in the selection_logic().
+Depending on whether return_lemmas is true or false the found sublemmas
+are either merged via a selection logic or just returned in their
+similarity score sequence. Simply put searching for lemmas means, that
+each lemma will appear at most ones in the results, whereas searching
+for subentries may lead to multiple subentries of one lemma appearing.
 
 Input:
 - input_id (str): lemma id, needs to be in the vectorstore.
@@ -205,12 +211,14 @@ Input:
 - n (int): number of hits to return
 - search_space (list[str]|None): Ids within the store that should be
   looked at
+- return_lemma (bool): Determines whether results are treated like
+  lemmas or sentences
 
 Output:
 $<SimilaritySearchResults>$ object, defined in search_classes.py
 Contains a list[tuple[str, float]] that can be retrieved with
-get_results(). Each tuple contains a found lemma and its similarity
-score.
+get_results(). Each tuple contains a lemma, its subentry that
+produced the similarity score as well as the score
 
 Example:
 ```
@@ -236,6 +244,7 @@ Input:
   "src/vectorstores/all-mpnet-base-v2"
 - model_name (Optional[str]): Official name of the model, incase name
   in vs_path differs from huggingface model
+- mean_pooling (bool): If True: mean pooling, else: max pooling
 
 Output:
 None: Creates/updates FAISS index file
@@ -250,8 +259,10 @@ embed_sentence(text_lst, "src/vectorstores/all-mpnet-base-v2")
 ### Similarity Search
 search_sentence() retrieves the top-N most similar entries to a given
 sentence. The sentence will not be added to the vector store.
+
 Sentence similarity can also be performed on a vector store containing
-rg volumes.
+rg volumes. When performing the search on rg volumes you must set
+lemma_structure to true and can either search for lemmas or subentries.
 
 Input:
 - sentence (str): Sentence for which to search for similar sentences
@@ -260,12 +271,17 @@ Input:
 - model (SentenceTransformer): Used to embed the input sentence
 - search_space (list[str]|None): Ids within the store that
   should be looked at
+- lemma_structure (bool): Tells the code whether the data is in a lemma
+  format
+- return_lemma (bool): Only important if lemma_structure is true.
+  Decides if lemmas or subentries are returned
 
 Output:
 $<SimilaritySearchResults>$ object, defined in search_classes.py
-Contains a list[tuple[str, float]] that can be retrieved with
-get_results(). Each tuple contains a found lemma and its similarity
-score.
+Contains a list[tuple[str, str, float]] that can be retrieved with
+get_results(). Each tuple contains a lemma, its subentry that
+produced the similarity score as well as the score.
+If the data is not in the lemma format the subentry_id will be None
 
 Example:
 ```
