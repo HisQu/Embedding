@@ -2,11 +2,63 @@
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
 from typing import Sequence, cast
 
 from .index_builder import validate_batch_size
+
+# v1's model (lemma_embedding.py): 768 dimensions, L2-normalised.
+DEFAULT_MODEL_ID = "sentence-transformers/all-mpnet-base-v2"
+
+_COMMIT = re.compile(r"[0-9a-f]{40}")
+
+
+@dataclass(frozen=True)
+class CachedModel:
+    """A checkpoint in a Hugging Face cache folder, named by its exact commit."""
+
+    model_id: str
+    revision: str
+    path: Path
+
+
+def resolve_cached_model(cache_folder: str | Path, model_id: str = DEFAULT_MODEL_ID,
+                         revision: str = "main") -> CachedModel:
+    """Find a pre-fetched checkpoint without any network access.
+
+    `cache_folder` is the `cache_dir` it was fetched into (see `fetch_model`); `revision`
+    is a commit or a ref such as `main`, which the cache maps to a commit.
+    """
+    repository = Path(cache_folder) / ("models--" + model_id.replace("/", "--"))
+    commit = revision
+    if not _COMMIT.fullmatch(revision):
+        ref = repository / "refs" / revision
+        if not ref.is_file():
+            raise ValueError(f"model {model_id}@{revision} is not in {cache_folder}; "
+                             "fetch it at install time with `embedding model fetch`")
+        commit = ref.read_text(encoding="utf-8").strip()
+    snapshot = repository / "snapshots" / commit
+    if not snapshot.is_dir():
+        raise ValueError(f"model {model_id}@{commit} is not in {cache_folder}; "
+                         "fetch it at install time with `embedding model fetch`")
+    return CachedModel(model_id, commit, snapshot)
+
+
+def fetch_model(cache_folder: str | Path, model_id: str = DEFAULT_MODEL_ID,
+                revision: str = "main") -> CachedModel:
+    """Download a checkpoint into `cache_folder`. Install time only: this uses the network."""
+    try:
+        hub = import_module("huggingface_hub")
+    except ModuleNotFoundError as error:
+        if error.name != "huggingface_hub":
+            raise
+        raise RuntimeError("fetching a model requires the optional embedding[encode] extra") \
+            from None
+    path = Path(hub.snapshot_download(model_id, revision=revision, cache_dir=str(cache_folder)))
+    return CachedModel(model_id, path.name, path)
 
 
 class LocalSentenceTransformer:
@@ -25,6 +77,14 @@ class LocalSentenceTransformer:
         self._model = model_type(str(path), device=device, local_files_only=True,
                                  trust_remote_code=False)
         self._batch_size = batch_size
+
+    @property
+    def dimension(self) -> int:
+        # Renamed in sentence-transformers 6; 5.x has only the old name.
+        method = getattr(self._model, "get_embedding_dimension", None)
+        if method is None:
+            method = self._model.get_sentence_embedding_dimension
+        return int(method())
 
     def encode(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
         values = self._model.encode(list(texts), batch_size=self._batch_size,

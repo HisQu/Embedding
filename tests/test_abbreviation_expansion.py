@@ -140,3 +140,21 @@ def test_packaged_table_output_equals_v1_on_generated_texts(seed):
     expansion = expand_abbreviations(text, table)
     assert expansion.expanded_text == reference(text, mapping)
     assert_map_is_exact(expansion)
+
+
+def test_original_segments_map_onto_the_expanded_text():
+    text = "Petrus can. eccl. Fictiv. et prov."
+    expansion = expand_abbreviations(text, FICTIONAL)
+    expanded = expansion.expanded_text
+
+    def segment(part):
+        start = text.index(part)
+        begin, end = expansion.expanded_span(start, start + len(part))
+        return expanded[begin:end]
+
+    assert segment("can. eccl.") == "canonicus ecclesie"
+    assert segment("Fictiv.") == "Fictiv."
+    assert segment("Petrus") == "Petrus"
+    assert segment("prov.") == "provisio"
+    with pytest.raises(ValueError):
+        expansion.expanded_span(0, len(text) + 1)

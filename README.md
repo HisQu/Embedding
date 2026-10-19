@@ -167,6 +167,67 @@ Measured with `scripts/migration_benchmark.py` for 1,000 fictional documents of 
 32): reusing verified FAISS vectors took 4.9 s (16 re-embedded for verification);
 re-embedding all 1,000 took 199 s, about 0.2 s per document.
 
+## Command line for sandboxed tools
+
+`embedding index build|update|query` reads and writes files only and prints (or writes
+with `--output`) one JSON result. The index commands set `HF_HUB_OFFLINE=1` and
+`TRANSFORMERS_OFFLINE=1` and load the model from a cache folder with
+`local_files_only`, so they open no network socket and need no credentials. Errors are a
+JSON object `{"error": …}` on standard error with exit code 1.
+
+**Pre-fetch the model once at install time** (this step uses the network):
+```
+embedding model fetch --model-cache /path/to/models
+# or, from Python:
+from embedding.local_encoder import fetch_model
+fetch_model("/path/to/models")   # sentence-transformers/all-mpnet-base-v2, ref main
+```
+Both print or return the exact commit, for example
+`e8c3b32edf5434bc2275fc9bab85f82640a19130`. The folder uses the Hugging Face cache layout
+(`models--<org>--<name>/snapshots/<commit>/`, about 420 MB for all-mpnet-base-v2) and can
+be mounted read-only afterwards. `--model-revision <commit>` pins the exact checkpoint;
+the default `main` resolves through the cache's own ref, without network.
+
+**Build or update** from a JSON Lines file of documents (one object per line with
+`document_key`, `project_id`, `corpus_id`, `document_id`, `revision`, `text` and optional
+`segments` of `segment_id`, `start`, `end` in code points):
+```
+embedding index build  --index out/examples.json --documents in/documents.jsonl \
+    --model-cache /path/to/models [--model-revision <commit>] [--expand-abbreviations] \
+    [--preprocessing-version <name>] [--batch-size 32] --output out/build.json
+embedding index update --index out/examples.json --documents in/changed.jsonl \
+    --model-cache /path/to/models [--remove-file in/removed.txt] [same options as build]
+```
+`--expand-abbreviations` embeds the text expanded with the packaged table, maps segments
+onto it and records the table in the manifest and `preprocessing_version`. The result
+lists the index identity (revision, model ID and commit, preprocessing, table, package)
+and which documents were `encoded`, `reused`, `kept` and `removed`. The manifest is
+written next to the index.
+
+**Query** by free text, vector file or indexed document:
+```
+embedding index query --index out/examples.json --text "…" --model-cache /path/to/models \
+    [--eligible in/eligible.jsonl] [--exclude <key>] [--limit 10] \
+    [--max-results 100] [--max-candidates 10000] --output out/hits.json
+embedding index query --index out/examples.json --vector-file in/vector.json …
+embedding index query --index out/examples.json --document <key> …
+```
+The query reads the model identity and preprocessing from the manifest: a text query
+loads exactly the commit the index was built with and expands abbreviations if the index
+did. `--eligible` lines hold `document_key` with either `text_sha256` (of the indexed
+text) or `text` (preprocessed like the index); without it every indexed document is a
+candidate. The result holds the index identity, the query (for text: the text actually
+embedded) and `hits` with `document_key`, `score`, `document_id`, `revision` and
+`text_sha256`, best first, ties by key.
+
+**From a PEP 723 tool**, pin the package by commit and install with the `encode` extra:
+```
+# /// script
+# dependencies = ["embedding[encode] @ git+https://github.com/HisQu/Embedding@<commit>"]
+# ///
+```
+The repository is private, so the install step needs Git access; the tool run does not.
+
 The offline tests verify production, mapping, eligibility, deterministic ranking
 and atomic writes using injected encoders. They do not measure a real model's
 semantic retrieval quality.
