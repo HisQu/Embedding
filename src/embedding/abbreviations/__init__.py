@@ -7,7 +7,6 @@ from .expansion import (
     expand_abbreviations,
     expand_with_entries,
 )
-
 from .table import (
     PACKAGED_TABLE_NAME,
     PACKAGED_TABLE_SHA256,

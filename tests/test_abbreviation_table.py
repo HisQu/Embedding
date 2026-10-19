@@ -7,8 +7,12 @@ import json
 import pytest
 
 from embedding.abbreviations import (
-    PACKAGED_TABLE_NAME, PACKAGED_TABLE_SHA256, PACKAGED_TABLE_VERSION,
-    AbbreviationTable, load_packaged_table, table_sha256,
+    PACKAGED_TABLE_NAME,
+    PACKAGED_TABLE_SHA256,
+    PACKAGED_TABLE_VERSION,
+    AbbreviationTable,
+    load_packaged_table,
+    table_sha256,
 )
 
 FICTIONAL = {

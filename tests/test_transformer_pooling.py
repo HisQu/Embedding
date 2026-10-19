@@ -17,7 +17,7 @@ class Tokenizer:
     def __call__(self, texts, padding, truncation, max_length, return_tensors):
         lengths = [min(len(text.split()), max_length) for text in texts]
         width = max(lengths)
-        ids = [[index + 1 for index in range(length)] + [0] * (width - length) for length in lengths]
+        ids = [[*range(1, length + 1)] + [0] * (width - length) for length in lengths]
         mask = [[1] * length + [0] * (width - length) for length in lengths]
         return {"input_ids": torch.tensor(ids), "attention_mask": torch.tensor(mask)}
 
