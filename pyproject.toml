@@ -16,6 +16,9 @@ authors = [
 
 dependencies = []
 
+[project.scripts]
+embedding = "embedding.cli:main"
+
 [project.optional-dependencies]
 # Local model encoding for the document index.
 encode = ["sentence_transformers>=5.1.2"]

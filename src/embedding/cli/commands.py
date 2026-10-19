@@ -1,0 +1,134 @@
+"""The CLI commands. Each returns the JSON-serialisable result the CLI writes."""
+
+from __future__ import annotations
+
+import argparse
+from typing import Any
+
+from ..abbreviations import load_packaged_table
+from ..document_index import DocumentIndex, SearchBounds, SearchResult
+from ..index_builder import BatchEmbedder
+from ..indexing.incremental import IndexWrite, build_document_index, update_document_index
+from ..indexing.manifest import (
+    IndexIdentity,
+    IndexManifest,
+    manifest_path,
+    preprocessing_version_for,
+    read_manifest,
+)
+from ..indexing.query import similar_to_text
+from ..local_encoder import (
+    CachedModel,
+    LocalSentenceTransformer,
+    fetch_model,
+    resolve_cached_model,
+)
+from .inputs import Preprocessing, read_documents, read_eligible, read_keys, read_vector
+
+
+def load_encoder(model: CachedModel, batch_size: int) -> tuple[BatchEmbedder, int]:
+    """The local CPU encoder and its dimension; tests replace this."""
+    encoder = LocalSentenceTransformer(model.path, batch_size=batch_size)
+    return encoder, encoder.dimension
+
+
+def index_build(arguments: argparse.Namespace) -> dict[str, Any]:
+    return _write(arguments, update=False)
+
+
+def index_update(arguments: argparse.Namespace) -> dict[str, Any]:
+    return _write(arguments, update=True)
+
+
+def index_query(arguments: argparse.Namespace) -> dict[str, Any]:
+    manifest = read_manifest(arguments.index)
+    index = DocumentIndex.load(arguments.index, manifest.index_revision)
+    preprocessing = _preprocessing_of(manifest)
+    bounds = SearchBounds(arguments.max_results, arguments.max_candidates)
+    eligible = read_eligible(arguments.eligible, preprocessing) if arguments.eligible else None
+    exclude = set(arguments.exclude)
+    query: dict[str, Any]
+    if arguments.document is not None:
+        key = arguments.document
+        sha = arguments.document_sha256 or index.document_text_hashes.get(key, "0" * 64)
+        candidates = eligible if eligible is not None else index.document_text_hashes
+        result = index.similar(key, sha, {k: v for k, v in candidates.items() if k not in exclude},
+                               arguments.limit, bounds=bounds)
+        query = {"kind": "document", "document_key": key, "text_sha256": sha}
+    elif arguments.vector_file is not None:
+        result = index.similar_to_vector(read_vector(arguments.vector_file), eligible,
+                                         arguments.limit, exclude=exclude, bounds=bounds)
+        query = {"kind": "vector"}
+    else:
+        if arguments.model_cache is None:
+            raise ValueError("a text query needs --model-cache to embed the text")
+        model = resolve_cached_model(arguments.model_cache, manifest.identity.model_id,
+                                     manifest.identity.model_version)
+        encoder, _ = load_encoder(model, batch_size=1)
+        text = arguments.text if arguments.text is not None else \
+            arguments.text_file.read_text(encoding="utf-8")
+        embedded = preprocessing.text(text)
+        result = similar_to_text(index, embedded, embedder=encoder, model_id=model.model_id,
+                                 model_version=model.revision, eligible=eligible,
+                                 limit=arguments.limit, exclude=exclude, bounds=bounds)
+        query = {"kind": "text", "embedded_text": embedded}
+    return {"index": _index_summary(manifest), "query": query, **_hits(index, result)}
+
+
+def model_fetch(arguments: argparse.Namespace) -> dict[str, Any]:
+    model = fetch_model(arguments.model_cache, arguments.model_id, arguments.model_revision)
+    return {"model_id": model.model_id, "model_revision": model.revision,
+            "path": str(model.path)}
+
+
+def _write(arguments: argparse.Namespace, *, update: bool) -> dict[str, Any]:
+    model = resolve_cached_model(arguments.model_cache, arguments.model_id,
+                                 arguments.model_revision)
+    table = load_packaged_table() if arguments.expand_abbreviations else None
+    documents = read_documents(arguments.documents, Preprocessing(table))
+    encoder, dimension = load_encoder(model, arguments.batch_size)
+    identity = IndexIdentity(
+        model.model_id, model.revision, dimension,
+        preprocessing_version_for(arguments.preprocessing_version,
+                                  table.identity if table else None),
+        table.identity if table else None)
+    written: IndexWrite
+    if update:
+        remove = read_keys(arguments.remove_file) if arguments.remove_file else []
+        written = update_document_index(arguments.index, documents, embedder=encoder,
+                                        identity=identity, remove=remove,
+                                        batch_size=arguments.batch_size)
+    else:
+        written = build_document_index(arguments.index, documents, embedder=encoder,
+                                       identity=identity, batch_size=arguments.batch_size)
+    return {"index": _index_summary(written.manifest),
+            "manifest_file": str(manifest_path(arguments.index)),
+            "encoded": list(written.encoded), "reused": list(written.reused),
+            "kept": len(written.kept), "removed": list(written.removed)}
+
+
+def _preprocessing_of(manifest: IndexManifest) -> Preprocessing:
+    recorded = manifest.identity.abbreviation_table
+    if recorded is None:
+        return Preprocessing(None)
+    table = load_packaged_table()
+    if table.identity != recorded:
+        raise ValueError(f"the index was built with abbreviation table {recorded.to_dict()}, "
+                         f"this package ships {table.identity.to_dict()}")
+    return Preprocessing(table)
+
+
+def _index_summary(manifest: IndexManifest) -> dict[str, Any]:
+    return {"index_file": manifest.index_file, "index_revision": manifest.index_revision,
+            **manifest.identity.to_dict(), "package": manifest.package.to_dict(),
+            "document_count": len(manifest.documents)}
+
+
+def _hits(index: DocumentIndex, result: SearchResult) -> dict[str, Any]:
+    hits = []
+    for hit in result.hits:
+        document = index.references[index.document_vectors[hit.document_id]].document
+        hits.append({"document_key": hit.document_id, "score": hit.score,
+                     "document_id": document.document_id, "revision": document.revision,
+                     "text_sha256": document.text_sha256})
+    return {"hits": hits, "reason": result.reason}

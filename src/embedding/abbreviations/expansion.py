@@ -94,6 +94,38 @@ class Expansion:
             return (self._original_offset(expanded_start),) * 2
         return min(starts), max(ends)
 
+    def expanded_span(self, original_start: int, original_end: int) -> tuple[int, int]:
+        """The smallest expanded span made from an original span (for segment bounds).
+
+        A full stop put back right after the original span counts as part of it.
+        """
+        if not 0 <= original_start <= original_end <= len(self.original_text):
+            raise ValueError("original span lies outside the original text")
+        starts: list[int] = []
+        ends: list[int] = []
+        for span in self.source_map:
+            if span.kind == "inserted":
+                if original_start < span.original_start <= original_end:
+                    starts.append(span.expanded_start)
+                    ends.append(span.expanded_end)
+            elif span.original_end > original_start and span.original_start < original_end:
+                if span.kind == "copy":
+                    starts.append(span.expanded_start
+                                  + max(0, original_start - span.original_start))
+                    ends.append(span.expanded_end - max(0, span.original_end - original_end))
+                else:
+                    starts.append(span.expanded_start)
+                    ends.append(span.expanded_end)
+        if not starts:
+            return (self._expanded_offset(original_start),) * 2
+        return min(starts), max(ends)
+
+    def _expanded_offset(self, original_offset: int) -> int:
+        for span in self.source_map:
+            if span.original_start >= original_offset:
+                return span.expanded_start
+        return len(self.expanded_text)
+
     def _original_offset(self, expanded_offset: int) -> int:
         for span in self.source_map:
             if span.expanded_start >= expanded_offset:

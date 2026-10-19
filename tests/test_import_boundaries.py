@@ -22,6 +22,8 @@ LIGHT_MODULES = (
     "embedding.indexing.incremental",
     "embedding.indexing.manifest",
     "embedding.indexing.migration",
+    "embedding.cli",
+    "embedding.cli.commands",
 )
 HEAVY_MODULES = (
     "MongoDBAPI", "pandas", "faiss", "torch", "transformers",
