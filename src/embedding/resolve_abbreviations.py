@@ -7,10 +7,14 @@ pandas (embedding[build]) and the MongoDB functions need MongoDBAPI
 (embedding[mongo]); both are imported where they are used.
 '''
 import json
-import re
 from pathlib import Path
 from types import ModuleType
 from importlib import import_module
+
+from .abbreviations.expansion import expand_with_entries
+from .abbreviations.table import (
+    entries_from_mapping, load_packaged_table, packaged_table_source_path,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
@@ -44,7 +48,9 @@ def abk_korrigieren(abk_list: list[tuple[str, str]]) -> list[tuple[str, str]]:
 def abk_finden():
     '''
     Creates a json file with definitv resolutions that are used whithin
-    the regests. 
+    the regests. It replaces the table shipped with the package; bump
+    PACKAGED_TABLE_VERSION and PACKAGED_TABLE_SHA256 in
+    embedding/abbreviations/table.py with it.
     
     Used files:
     ./data/meta/RGAbkVerz.xls
@@ -54,7 +60,7 @@ def abk_finden():
     as 'o. fr. herem. s. Aug.' get resolved, to avoid parts of it being
     resolved leading the longer version not being recognized.
     
-    Schemme of the json file ./src/data/meta/eindeutigeAbk.json:
+    Schemme of the json file ./src/embedding/abbreviations/data/eindeutigeAbk.json:
     {int: {'Abkuerzung': str, 'Ausformulierung': str}}
     '''
     pd = _optional_module("pandas", "build")
@@ -99,52 +105,25 @@ def abk_finden():
         abk_format[n] = {'Abkuerzung': abk[0], 'Ausformulierung': abk[1]}
         n += 1
 
-    with open(meta_dir / 'eindeutigeAbk.json', "w", encoding="utf-8") as json_file:
+    with open(packaged_table_source_path(), "w", encoding="utf-8") as json_file:
         json.dump(abk_format, json_file, ensure_ascii=False, indent=4)
-
-def reinsert_points(unresolved_text: str, resolved_text: str) -> str:
-    '''
-    Reinserts "." that had been removed for the regular expression.
-    '''
-    resolved_text.strip()
-    word_list = []
-    for word in unresolved_text.replace(',', '').split(' '):
-        if word[-1:] == '.' and word != '.' and word not in word_list and re.search(r'\b' + re.escape(word[:-1]) + r'\b', resolved_text):
-            split = re.split(r'\b' + re.escape(word[:-1]) + r'\b', resolved_text)
-            text = ''
-            for n in range(0, len(split) - 1):
-                text = text + split[n] + word
-            resolved_text = text + split[len(split) - 1]
-            word_list += [word]
-    return resolved_text
-
 
 def resolve_text_with_abbreviations(text: str, abk_data: dict) -> str:
     '''
     Resolves abbreviations in a single text string.
-    
+
+    A thin wrapper around embedding.abbreviations.expand_with_entries,
+    which also returns a map back to the original offsets and the
+    abbreviations applied.
+
     Args:
         text (str): The original text with abbreviations
         abk_data (dict): Dictionary containing abbreviation mappings
-    
+
     Returns:
         str: Text with abbreviations resolved
     '''
-    # Logic copied from abk_ersetzen function
-    resolved_text = text.replace(".", "")
-    
-    for abk in abk_data:
-        abk_kurz = r'\b' + abk_data[abk]['Abkuerzung'] + r'\b'
-        abk_lang = abk_data[abk]['Ausformulierung']
-        
-        resolved_text = re.sub(
-            abk_kurz.replace(".", ""),
-            abk_lang,
-            resolved_text,
-            flags=re.IGNORECASE
-        )
-    
-    return reinsert_points(text, resolved_text)
+    return expand_with_entries(text, entries_from_mapping(abk_data)).expanded_text
 
 async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
     '''
@@ -158,16 +137,7 @@ async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
         bool: True if successful, False otherwise
     '''
     
-    # Load abbreviations dictionary
-    meta_dir = DATA_META_DIR
-    abk_file = meta_dir / 'eindeutigeAbk.json'
-    
-    if not abk_file.exists():
-        print("--> Creating abbreviations dictionary...")
-        abk_finden()
-    
-    with open(abk_file, "r", encoding="utf-8") as abk_json:
-        abk_data = json.load(abk_json)
+    abk_data = load_packaged_table().as_mapping()
     
     rg_raw = _optional_module("MongoDBAPI.RG_raw", "mongo")
     regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)

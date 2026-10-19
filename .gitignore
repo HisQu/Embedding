@@ -30,3 +30,6 @@ sentence_store
 RG_embedded/
 insert_mongo.py
 vectorstores
+# Build outputs
+build/
+dist/

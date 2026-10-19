@@ -43,6 +43,10 @@ testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["embedding*"]
+
+[tool.setuptools.package-data]
+"embedding.abbreviations" = ["data/*.json"]
 
 [tool.setuptools.package-dir]
 "" = "src"
