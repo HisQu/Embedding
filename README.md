@@ -61,6 +61,7 @@ are half-open Python code-point offsets.
 Version 0.3.0 deliberately rejects the prior schema-1 derived files with a rebuild
 instruction. Rebuild those disposable indexes from exact sources; do not relabel
 the old payload or copy numeric RG vector IDs into neutral source mappings. The
+one-time path for that rebuild is below. The
 legacy RG/FAISS entry points and external source data are outside this change.
 
 The base package remains standard-library-only. `pip install 'embedding[encode]'`
@@ -79,7 +80,8 @@ still available for the legacy FAISS and Mongo workflows.
 | `embedding` | nothing (standard library) | abbreviation expansion, document index queries and writes |
 | `embedding[encode]` | sentence-transformers (with torch) | `LocalSentenceTransformer`, building indexes from text |
 | `embedding[mongo]` | MongoDBAPI | the MongoDB-backed loaders in `resolve_abbreviations` |
-| `embedding[build]` | `encode`, `mongo`, pandas, xlrd, FAISS, scikit-learn | the FAISS lemma and sentence flows, rebuilding the abbreviation table |
+| `embedding[faiss]` | faiss-cpu, numpy | reading v1 FAISS stores during migration |
+| `embedding[build]` | `encode`, `mongo`, `faiss`, pandas, xlrd, scikit-learn | the FAISS lemma and sentence flows, rebuilding the abbreviation table |
 
 Importing `embedding`, `embedding.resolve_abbreviations` or the index modules loads no
 MongoDBAPI, pandas, FAISS, torch or numpy. Functions that need an extra import it when
@@ -135,6 +137,35 @@ abbreviation_table)` is what all vectors of an index share. An update with anoth
 identity, or of an index without a manifest, raises `IndexIdentityMismatch`; build a new
 index instead. A caller records `index_revision` (or the whole manifest) to name exactly
 which index answered a query.
+
+**Migrating from v1 stores (one time).** `embedding.indexing.migration.migrate_index`
+builds a new index (with manifest) from exact source documents and a v1 vector source:
+
+| v1 source | Reader | A stored vector is reused when |
+|---|---|---|
+| schema-1 index file (0.2) | `SchemaOneIndexVectors(path, identity=…, legacy_ids=…)` | model ID, model version, dimension and preprocessing equal the new identity, and the stored text SHA-256 equals the document's |
+| FAISS store of `lemma_embedding` / `embed_sentence` (`embedding[faiss]`) | `FaissStoreVectors(path, legacy_ids={document key: FAISS ID})` | the caller maps the document to the ID that was embedded from exactly its text |
+
+Before reusing anything, `migrate_index` re-embeds a deterministic sample (16 by default)
+with the current model and requires a cosine of at least 0.999 between each sample's
+stored and fresh vector. If one fails, no stored vector of that source is used and every
+document is embedded on the CPU; `MigrationReport` says which happened. Whole-document
+vectors cannot be made from v1's per-sub-entry lemma vectors, so a lemma store is
+reusable only where a DMW document is one sub-entry's text (header, space, sub-entry).
+
+```
+from embedding.indexing.migration import FaissStoreVectors, migrate_index
+report = migrate_index("examples.json", documents,
+                       source=FaissStoreVectors("RG_embedded/all-mpnet-base-v2_resolved",
+                                                legacy_ids={"doc-1": 10300001001}),
+                       embedder=encoder, identity=identity)
+report.stored_vectors_used, report.write.encoded, report.seconds
+```
+
+Measured with `scripts/migration_benchmark.py` for 1,000 fictional documents of 60 to
+200 words with `all-mpnet-base-v2` on the CPU (AMD Ryzen 7 7800X3D, 8 cores, batch size
+32): reusing verified FAISS vectors took 4.9 s (16 re-embedded for verification);
+re-embedding all 1,000 took 199 s, about 0.2 s per document.
 
 The offline tests verify production, mapping, eligibility, deterministic ranking
 and atomic writes using injected encoders. They do not measure a real model's
