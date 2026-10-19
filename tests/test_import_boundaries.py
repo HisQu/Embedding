@@ -19,6 +19,8 @@ LIGHT_MODULES = (
     "embedding.index_provenance",
     "embedding.local_encoder",
     "embedding.indexing.query",
+    "embedding.indexing.incremental",
+    "embedding.indexing.manifest",
 )
 HEAVY_MODULES = (
     "MongoDBAPI", "pandas", "faiss", "torch", "transformers",

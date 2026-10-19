@@ -108,6 +108,34 @@ documents of 768 dimensions on a desktop CPU. Such an index is about 160 MB of J
 and takes about 10 s to load; corpus-wide search over far more documents needs FAISS or
 an approximate index.
 
+**Incremental builds and the index manifest.** `embedding.indexing.incremental` builds
+and updates an index by stable document key and content digest:
+
+- `build_document_index(path, documents, embedder=…, identity=…)` writes a new index of
+  exactly these documents;
+- `update_document_index(path, documents, embedder=…, identity=…, remove=[…])` embeds only
+  documents that are new or whose text SHA-256 changed, keeps the stored vectors of
+  unchanged ones byte for byte, keeps documents it was not given and drops `remove`. An
+  update that changes nothing leaves the index and its revision as they were. Without an
+  index it builds one.
+
+Both return what they did (`encoded`, `reused`, `kept`, `removed`) and write
+`<index stem>.manifest.json` next to the index:
+
+| Field | Meaning |
+|---|---|
+| `index_file`, `index_revision` | the index this manifest describes |
+| `model_id`, `model_version`, `dimension` | the model and checkpoint revision |
+| `preprocessing_version`, `abbreviation_table` | the preprocessing; `preprocessing_version_for(base, table)` puts the table digest into it, so the index revision changes with the table |
+| `package` | `name`, `version` and, for Git installs (PEP 610), `source_commit` |
+| `documents` | document key → SHA-256 of the embedded text |
+
+`IndexIdentity(model_id, model_version, dimension, preprocessing_version,
+abbreviation_table)` is what all vectors of an index share. An update with another
+identity, or of an index without a manifest, raises `IndexIdentityMismatch`; build a new
+index instead. A caller records `index_revision` (or the whole manifest) to name exactly
+which index answered a query.
+
 The offline tests verify production, mapping, eligibility, deterministic ranking
 and atomic writes using injected encoders. They do not measure a real model's
 semantic retrieval quality.

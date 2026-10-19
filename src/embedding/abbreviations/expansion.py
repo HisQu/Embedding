@@ -27,7 +27,8 @@ SpanKind = Literal["copy", "expansion", "inserted"]
 
 @dataclass(frozen=True)
 class SourceSpan:
-    """`expanded_text[expanded_start:expanded_end]` comes from `original_text[original_start:original_end]`.
+    """`expanded_text[expanded_start:expanded_end]` comes from
+    `original_text[original_start:original_end]`.
 
     `copy`: both texts are equal. `expansion`: an abbreviation (with any full stops
     inside it) was replaced. `inserted`: a full stop put back where the original had
@@ -179,7 +180,8 @@ class _Text:
         spans: list[SourceSpan] = []
         run_start = 0
         for index in range(1, len(self.origins) + 1):
-            if index < len(self.origins) and _continues(self.origins[index - 1], self.origins[index]):
+            if index < len(self.origins) and _continues(self.origins[index - 1],
+                                                        self.origins[index]):
                 continue
             first, last = self.origins[run_start], self.origins[index - 1]
             spans.append(SourceSpan(run_start, index, first[0], last[1], first[2]))

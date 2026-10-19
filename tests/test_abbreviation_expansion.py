@@ -8,7 +8,9 @@ import re
 import pytest
 
 from embedding.abbreviations import (
-    AbbreviationTable, expand_abbreviations, load_packaged_table,
+    AbbreviationTable,
+    expand_abbreviations,
+    load_packaged_table,
 )
 from embedding.resolve_abbreviations import resolve_text_with_abbreviations
 
@@ -51,18 +53,18 @@ def reference(text: str, abk_data: dict) -> str:
     '''
     # Logic copied from abk_ersetzen function
     resolved_text = text.replace(".", "")
-    
+
     for abk in abk_data:
         abk_kurz = r'\b' + abk_data[abk]['Abkuerzung'] + r'\b'
         abk_lang = abk_data[abk]['Ausformulierung']
-        
+
         resolved_text = re.sub(
             abk_kurz.replace(".", ""),
             abk_lang,
             resolved_text,
             flags=re.IGNORECASE
         )
-    
+
     return reinsert_points(text, resolved_text)
 
 

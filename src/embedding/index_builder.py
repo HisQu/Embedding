@@ -43,6 +43,25 @@ class IndexDocument:
         return whole_document_reference(self.document, self.text, self.source_segments)
 
 
+def vector_id(document_key: str) -> str:
+    """The vector ID of a document key in a whole-document index."""
+    return text_hash(document_key + "\nwhole-document-v1")
+
+
+def encode_in_batches(
+    embedder: BatchEmbedder, texts: Sequence[str], batch_size: int,
+) -> list[Sequence[float]]:
+    validate_batch_size(batch_size)
+    vectors: list[Sequence[float]] = []
+    for start in range(0, len(texts), batch_size):
+        batch = texts[start:start + batch_size]
+        encoded = embedder.encode(batch)
+        if len(encoded) != len(batch):
+            raise ValueError("embedding encoder returned an incomplete batch")
+        vectors.extend(encoded)
+    return vectors
+
+
 def build_index(
     path: str | Path, documents: Sequence[IndexDocument], *, embedder: BatchEmbedder,
     model_id: str, model_version: str, dimension: int,
@@ -58,17 +77,11 @@ def build_index(
         preprocessing_version=preprocessing_version, dimension=dimension, batch_size=batch_size,
     )
     references = [document.reference() for document in documents]
-    keys = [text_hash(reference.document.document_key + "\nwhole-document-v1")
-            for reference in references]
+    keys = [vector_id(reference.document.document_key) for reference in references]
     if len(keys) != len(set(keys)):
         raise ValueError("a document revision may occur only once in an index build")
-    vectors: dict[str, Sequence[float]] = {}
-    for start in range(0, len(documents), batch_size):
-        texts = [document.text for document in documents[start:start + batch_size]]
-        encoded = embedder.encode(texts)
-        if len(encoded) != len(texts):
-            raise ValueError("embedding encoder returned an incomplete batch")
-        vectors.update(zip(keys[start:start + batch_size], encoded))
+    vectors = dict(zip(keys, encode_in_batches(
+        embedder, [document.text for document in documents], batch_size)))
     return write_index(
         path, model_id=model_id, model_version=model_version,
         preprocessing_version=preprocessing_version, dimension=dimension,
