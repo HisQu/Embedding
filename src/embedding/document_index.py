@@ -124,10 +124,7 @@ class DocumentIndex:
             if cached is not None:
                 cls._loaded.move_to_end(key)
                 return cached
-            payload = json.loads(key[0].read_text(encoding="utf-8"))
-            if not isinstance(payload, dict) or payload.pop("index_revision", None) != index_revision:
-                raise ValueError("document index revision metadata mismatch")
-            index = cls(payload, index_revision)
+            index = cls(read_index_payload(key[0], index_revision), index_revision)
             cls._loaded[key] = index
             if len(cls._loaded) > cls._max_cached:
                 cls._loaded.popitem(last=False)
@@ -203,6 +200,14 @@ def _unit_vector(values: Sequence[float], dimension: int) -> tuple[float, ...]:
     if norm == 0 or not math.isfinite(norm):
         raise ValueError("query vector must have a positive finite norm")
     return tuple(float(value) / norm for value in values)
+
+
+def read_index_payload(path: str | Path, index_revision: str) -> dict[str, object]:
+    """The exported payload without its revision field; vectors as stored, not normalised."""
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or payload.pop("index_revision", None) != index_revision:
+        raise ValueError("document index revision metadata mismatch")
+    return payload
 
 
 def _source_mappings(
