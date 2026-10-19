@@ -86,6 +86,28 @@ MongoDBAPI, pandas, FAISS, torch or numpy. Functions that need an extra import i
 called and name the missing extra in their error. `tests/test_import_boundaries.py`
 guards this.
 
+**Three ways to query** an index (`DocumentIndex.load(path, revision)`), all ranked by
+cosine, ties by document key:
+
+| Query by | Call |
+|---|---|
+| an indexed document | `index.similar(query_key, query_text_sha256, eligible, limit)`; skips the query document |
+| a vector | `index.similar_to_vector(vector, eligible, limit, exclude=())`; the vector must come from the index's model |
+| free text | `embedding.indexing.query.similar_to_text(index, text, embedder=…, model_id=…, model_version=…, eligible=…, limit=…)`; refuses an embedder whose model identity differs from the index's |
+
+`eligible` maps document keys to the text SHA-256 the caller expects, so a stale
+vector never matches; for vector and text queries `None` means every indexed document
+(`index.document_text_hashes`). Free text must get the same preprocessing as the
+indexed texts, for example abbreviation expansion with the same table.
+
+**Bounds.** Each search takes `bounds=SearchBounds(max_results=100,
+max_candidates=10_000)`; these defaults are the previous fixed limits: at most 100
+results from at most 10,000 eligible documents per search. Raise them per call when
+needed. Scoring is a pure-Python dot product per candidate, about half a second for 10,000
+documents of 768 dimensions on a desktop CPU. Such an index is about 160 MB of JSON
+and takes about 10 s to load; corpus-wide search over far more documents needs FAISS or
+an approximate index.
+
 The offline tests verify production, mapping, eligibility, deterministic ranking
 and atomic writes using injected encoders. They do not measure a real model's
 semantic retrieval quality.

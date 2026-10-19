@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 from types import MappingProxyType
-from typing import ClassVar, Mapping, Sequence
+from typing import ClassVar, Collection, Mapping, Sequence
 
 from .index_provenance import VectorReference, require_index_identifier
 
@@ -40,6 +40,27 @@ class Hit:
 class SearchResult:
     hits: tuple[Hit, ...]
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class SearchBounds:
+    """Per-search bounds: at most `max_results` hits from at most `max_candidates` documents.
+
+    Scoring is a pure-Python dot product per candidate, so a search over 10,000
+    documents of 768 dimensions takes about half a second; larger sets need FAISS or an
+    approximate index.
+    """
+
+    max_results: int = 100
+    max_candidates: int = 10_000
+
+    def __post_init__(self) -> None:
+        for value in (self.max_results, self.max_candidates):
+            if type(value) is not int or value < 1:
+                raise ValueError("search bounds must be positive integers")
+
+
+DEFAULT_SEARCH_BOUNDS = SearchBounds()
 
 
 class DocumentIndex:
@@ -112,25 +133,50 @@ class DocumentIndex:
                 cls._loaded.popitem(last=False)
             return index
 
+    @property
+    def document_text_hashes(self) -> Mapping[str, str]:
+        """Every indexed document key with the text SHA-256 its vector was made from."""
+        return MappingProxyType({key: self.references[vector_id].document.text_sha256
+                                 for key, vector_id in self.document_vectors.items()})
+
     def similar(
         self, query_id: str, query_text_sha256: str,
-        eligible: Mapping[str, str], limit: int,
+        eligible: Mapping[str, str], limit: int, *,
+        bounds: SearchBounds = DEFAULT_SEARCH_BOUNDS,
     ) -> SearchResult:
-        if not 0 <= limit <= 100:
-            raise ValueError("example limit must be between 0 and 100")
-        if len(eligible) > 10000:
-            raise ValueError("eligible vector set exceeds 10000 documents")
-        if limit == 0 or not eligible:
-            return SearchResult((), "no_eligible_candidates")
+        """Rank eligible documents against an indexed query document, skipping the query."""
+        _check_search(eligible, limit, bounds)
         query_vector_id = self.document_vectors.get(query_id)
-        if (query_vector_id is None
+        if limit and eligible and (
+                query_vector_id is None
                 or self.references[query_vector_id].document.text_sha256 != query_text_sha256):
             return SearchResult((), "missing_query_vector")
-        query = self.vectors[query_vector_id]
+        query = self.vectors[query_vector_id] if query_vector_id is not None else ()
+        return self._rank(query, eligible, limit, {query_id})
+
+    def similar_to_vector(
+        self, vector: Sequence[float], eligible: Mapping[str, str] | None, limit: int, *,
+        exclude: Collection[str] = (), bounds: SearchBounds = DEFAULT_SEARCH_BOUNDS,
+    ) -> SearchResult:
+        """Rank eligible documents against a vector made by this index's model.
+
+        `eligible` maps document keys to the text SHA-256 the caller expects; `None`
+        means every indexed document as indexed. Keys in `exclude` are skipped.
+        """
+        candidates = self.document_text_hashes if eligible is None else eligible
+        _check_search(candidates, limit, bounds)
+        return self._rank(_unit_vector(vector, self.dimension), candidates, limit, exclude)
+
+    def _rank(
+        self, query: Sequence[float], eligible: Mapping[str, str], limit: int,
+        exclude: Collection[str],
+    ) -> SearchResult:
+        if limit == 0 or not eligible:
+            return SearchResult((), "no_eligible_candidates")
         hits = [
             Hit(document_id, sum(a * b for a, b in zip(query, vector)))
             for document_id, text_sha in eligible.items()
-            if document_id != query_id
+            if document_id not in exclude
             and (vector_id := self.document_vectors.get(document_id)) is not None
             and self.references[vector_id].document.text_sha256 == text_sha
             and (vector := self.vectors.get(vector_id)) is not None
@@ -139,6 +185,24 @@ class DocumentIndex:
         if not hits:
             return SearchResult((), "no_candidate_vectors")
         return SearchResult(tuple(hits[:limit]))
+
+
+def _check_search(eligible: Mapping[str, str], limit: int, bounds: SearchBounds) -> None:
+    if type(limit) is not int or not 0 <= limit <= bounds.max_results:
+        raise ValueError(f"result limit must be between 0 and {bounds.max_results}")
+    if len(eligible) > bounds.max_candidates:
+        raise ValueError(f"eligible vector set exceeds {bounds.max_candidates} documents")
+
+
+def _unit_vector(values: Sequence[float], dimension: int) -> tuple[float, ...]:
+    if len(values) != dimension:
+        raise ValueError(f"query vector needs dimension {dimension}")
+    if any(type(value) not in (int, float) or not math.isfinite(value) for value in values):
+        raise ValueError("query vector must be finite numbers")
+    norm = math.hypot(*(float(value) for value in values))
+    if norm == 0 or not math.isfinite(norm):
+        raise ValueError("query vector must have a positive finite norm")
+    return tuple(float(value) / norm for value in values)
 
 
 def _source_mappings(
