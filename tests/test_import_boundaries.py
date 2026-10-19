@@ -11,6 +11,7 @@ import pytest
 
 LIGHT_MODULES = (
     "embedding",
+    "embedding.abbreviations",
     "embedding.resolve_abbreviations",
     "embedding.text_selection",
     "embedding.document_index",

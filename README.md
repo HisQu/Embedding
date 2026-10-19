@@ -145,6 +145,24 @@ sentence just is a string that stands on its own.
 
 ## Lemmas (Build for RG Entries)
 ### Resolving Abbreviations
+**The table** (`eindeutigeAbk.json`) ships inside the package as
+`embedding/abbreviations/data/eindeutigeAbk.json` and is read with
+`importlib.resources`, so an installed package (wheel or `pip install git+…`) contains
+it. `load_packaged_table()` returns it with an identity to record in provenance:
+```
+from embedding.abbreviations import load_packaged_table
+table = load_packaged_table()
+table.identity.to_dict()  # {"name": "rg-abbreviations", "version": "1", "sha256": "c9dbf88f…"}
+table.as_mapping()        # the v1 JSON shape that resolve_text_with_abbreviations takes
+```
+The digest is the SHA-256 of the table's canonical JSON (entries in application order,
+no whitespace), so line endings and indentation do not change it. Loading checks it
+against `PACKAGED_TABLE_SHA256`. When `abk_finden()` writes a new table, bump
+`PACKAGED_TABLE_VERSION` and `PACKAGED_TABLE_SHA256` in
+`src/embedding/abbreviations/table.py` in the same commit. `abk_finden()` needs the
+`build` extra; its sources `RGAbkVerz.xls` and `Dioc-Abkuerzungen.txt` stay in
+`src/data/meta/`.
+
 Resolving the abreviations used in the lemmas may lead to embeddings
 with a greater quality.
 

@@ -12,6 +12,8 @@ from pathlib import Path
 from types import ModuleType
 from importlib import import_module
 
+from .abbreviations.table import load_packaged_table, packaged_table_source_path
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 DATA_META_DIR = DATA_DIR / "meta"
@@ -44,7 +46,9 @@ def abk_korrigieren(abk_list: list[tuple[str, str]]) -> list[tuple[str, str]]:
 def abk_finden():
     '''
     Creates a json file with definitv resolutions that are used whithin
-    the regests. 
+    the regests. It replaces the table shipped with the package; bump
+    PACKAGED_TABLE_VERSION and PACKAGED_TABLE_SHA256 in
+    embedding/abbreviations/table.py with it.
     
     Used files:
     ./data/meta/RGAbkVerz.xls
@@ -54,7 +58,7 @@ def abk_finden():
     as 'o. fr. herem. s. Aug.' get resolved, to avoid parts of it being
     resolved leading the longer version not being recognized.
     
-    Schemme of the json file ./src/data/meta/eindeutigeAbk.json:
+    Schemme of the json file ./src/embedding/abbreviations/data/eindeutigeAbk.json:
     {int: {'Abkuerzung': str, 'Ausformulierung': str}}
     '''
     pd = _optional_module("pandas", "build")
@@ -99,7 +103,7 @@ def abk_finden():
         abk_format[n] = {'Abkuerzung': abk[0], 'Ausformulierung': abk[1]}
         n += 1
 
-    with open(meta_dir / 'eindeutigeAbk.json', "w", encoding="utf-8") as json_file:
+    with open(packaged_table_source_path(), "w", encoding="utf-8") as json_file:
         json.dump(abk_format, json_file, ensure_ascii=False, indent=4)
 
 def reinsert_points(unresolved_text: str, resolved_text: str) -> str:
@@ -158,16 +162,7 @@ async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
         bool: True if successful, False otherwise
     '''
     
-    # Load abbreviations dictionary
-    meta_dir = DATA_META_DIR
-    abk_file = meta_dir / 'eindeutigeAbk.json'
-    
-    if not abk_file.exists():
-        print("--> Creating abbreviations dictionary...")
-        abk_finden()
-    
-    with open(abk_file, "r", encoding="utf-8") as abk_json:
-        abk_data = json.load(abk_json)
+    abk_data = load_packaged_table().as_mapping()
     
     rg_raw = _optional_module("MongoDBAPI.RG_raw", "mongo")
     regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
