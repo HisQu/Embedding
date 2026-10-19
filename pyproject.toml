@@ -17,17 +17,29 @@ authors = [
 dependencies = []
 
 [project.optional-dependencies]
+# Local model encoding for the document index.
 encode = ["sentence_transformers>=5.1.2"]
+# MongoDB-backed loaders (RG regests in MongoDB).
+mongo = [
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@9e5321a97360da0d0dc0888c88df1aadcbc8f863",
+]
+# The FAISS lemma and sentence flows and the abbreviation table builder.
 build = [
+    "embedding[encode,mongo]",
     "pandas",
-    "sentence_transformers>=5.1.2",
+    "xlrd",
     "scikit-learn>=1.7.2",
     "faiss-cpu>=1.12.0",
     "numpy>=2.3.4",
     "matplotlib",
     "lxml",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@9e5321a97360da0d0dc0888c88df1aadcbc8f863",
 ]
+
+[dependency-groups]
+dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

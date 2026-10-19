@@ -1,17 +1,32 @@
 '''
 This module handles abbreviation resolution for regest volumes.
 It processes and expands abbreviations in the Reportorium Germanicum data.
+
+Importing it loads neither pandas nor MongoDBAPI: abk_finden() needs
+pandas (embedding[build]) and the MongoDB functions need MongoDBAPI
+(embedding[mongo]); both are imported where they are used.
 '''
 import json
-import pandas as pd
 import re
 from pathlib import Path
+from types import ModuleType
+from importlib import import_module
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 DATA_META_DIR = DATA_DIR / "meta"
 
-from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, update_regest_raw, RegestRawInDB
+
+def _optional_module(name: str, extra: str) -> ModuleType:
+    '''
+    Imports a module of an optional extra, naming the extra if it is missing.
+    '''
+    try:
+        return import_module(name)
+    except ModuleNotFoundError as error:
+        if error.name is None or name.split(".")[0] != error.name.split(".")[0]:
+            raise
+        raise RuntimeError(f"{name} is not installed; install embedding[{extra}]") from None
 
 def abk_korrigieren(abk_list: list[tuple[str, str]]) -> list[tuple[str, str]]:
     '''
@@ -42,6 +57,7 @@ def abk_finden():
     Schemme of the json file ./src/data/meta/eindeutigeAbk.json:
     {int: {'Abkuerzung': str, 'Ausformulierung': str}}
     '''
+    pd = _optional_module("pandas", "build")
     meta_dir = DATA_META_DIR
     
     data = pd.read_excel(meta_dir / "RGAbkVerz.xls", engine="xlrd")
@@ -153,7 +169,8 @@ async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
     with open(abk_file, "r", encoding="utf-8") as abk_json:
         abk_data = json.load(abk_json)
     
-    regest = await get_regest_raw_by_regest_id(regest_id)
+    rg_raw = _optional_module("MongoDBAPI.RG_raw", "mongo")
+    regest = await rg_raw.get_regest_raw_by_regest_id(regest_id)
     if not regest:
         print(f"Regest {regest_id} not found in MongoDB")
         return False
@@ -178,7 +195,7 @@ async def resolve_regest_abbreviations_mongodb(regest_id: str) -> bool:
         'resolved_subentries': resolved_subentries
     }
     
-    success = await update_regest_raw(regest.mongo_id, updates)
+    success = await rg_raw.update_regest_raw(regest.mongo_id, updates)
     if success:
         print(f"Resolved abbreviations for regest {regest_id}")
     else:
