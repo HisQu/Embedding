@@ -8,15 +8,12 @@ from typing import Optional
 from pathlib import Path
 from typing import Any
 import numpy as np
-import torch
-# from sentence_transformers import SentenceTransformer
-from transformers import AutoModel, AutoTokenizer
-from sklearn.preprocessing import normalize
 import faiss
 from MongoDBAPI.RG_raw import get_regest_raw_by_regest_id, get_collection
 
 from embedding.resolve_abbreviations import resolve_abbreviations_for_regest_list_mongodb
 from embedding.text_selection import get_header_and_subentries_from_regest
+from embedding.transformer_pooling import embed_texts, embedding_dimension, load_transformer
 
 def padding(i: int, digit: int) -> str:
     '''
@@ -119,17 +116,7 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None, mean_poolin
     except Exception as e:
         raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>_<(un)resolved> convention") from e
     
-    try:
-        if model_str is None:
-            # model = SentenceTransformer(model_name)
-            tokenizer = AutoTokenizer.from_pretrained(model_name)
-            model = AutoModel.from_pretrained(model_name)
-        else:
-            # model = SentenceTransformer(model_str)
-            tokenizer = AutoTokenizer.from_pretrained(model_str)
-            model = AutoModel.from_pretrained(model_str)
-    except Exception as e:
-        raise RuntimeError(f"Failed to load embedding model '{model_str or model_name}': {e}") from e
+    tokenizer, model = load_transformer(model_str or model_name)
     
     resolved = res == "resolved"
 
@@ -137,12 +124,7 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None, mean_poolin
         index = faiss.read_index(str(index_path))
         print(f"Loaded existing index from {index_path}")
     else:
-        # d = len(model.encode('Ich bin ein Test'))
-        test_vector = 'Ich bin ein Test'
-        encoded_input = tokenizer(test_vector, return_tensors="pt")
-        out = model(**encoded_input)
-        d = out["last_hidden_state"].shape[-1]
-        index = faiss.IndexFlatIP(d)
+        index = faiss.IndexFlatIP(embedding_dimension(model))
         index = faiss.IndexIDMap(index)
 
     # all_ids contains all vector manually given ids in the index
@@ -191,19 +173,9 @@ async def embed_lemma(vs_path: str, model_str: Optional[str] = None, mean_poolin
                     # Combine header with individual subentry
                     subentry_full_text = header_text + " " + subentry_text
                     
-                    encoded_input = tokenizer(subentry_full_text, return_tensors="pt")
-                    with torch.no_grad():
-                        model_output = model(**encoded_input)
-                        token_vectors = model_output["last_hidden_state"]
-                    
-                    if mean_pooling:
-                        sub_vector = torch.mean(token_vectors, dim=1)
-                    else:
-                        sub_vector = torch.max(token_vectors, dim=1).values
-                    sub_vector = sub_vector.detach().cpu().numpy()
-                    sub_vector = normalize(
-                        np.array(sub_vector).reshape(1, -1), axis=1, norm='l2'
-                    ).astype('float32')
+                    sub_vector = embed_texts(
+                        tokenizer, model, [subentry_full_text], mean_pooling
+                    )
                     
                     # Subentry ID (e.g., 10300001001, 10300001002, etc.)
                     subentry_id = np.array([int(regest_id + padding(k + 1, 3))], dtype=np.int64)

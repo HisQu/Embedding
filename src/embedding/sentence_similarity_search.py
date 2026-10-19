@@ -8,14 +8,12 @@ from typing import Optional
 from pathlib import Path
 import numpy as np
 import faiss
-import torch
-from transformers import AutoModel, AutoTokenizer
-from sklearn.preprocessing import normalize
 from .retrieve_top_examples import retrieve_top_n_ids
 from .search_classes import SimilaritySearchResults
 from .selection_logic import selection_logic
 from .lemma_similarity_search import get_results
 from .search_classes import QueryInfo
+from .transformer_pooling import embed_texts, load_transformer
 
 async def search_sentence(
     sentence: str,
@@ -52,15 +50,7 @@ async def search_sentence(
     except Exception as e:
         raise NameError(f"Invalid vectorstore name provided in path: Should conform to <model_name>") from e
 
-    try:
-        if model_str is None:
-            tokenizer = AutoTokenizer.from_pretrained(model_name)
-            model = AutoModel.from_pretrained(model_name)
-        else:
-            tokenizer = AutoTokenizer.from_pretrained(model_str)
-            model = AutoModel.from_pretrained(model_str)
-    except Exception as e:
-        raise RuntimeError(f"Failed to load embedding model '{model_str or model_name}': {e}") from e
+    tokenizer, model = load_transformer(model_str or model_name)
 
     # Load FAISS index
     if not index_path.exists():
@@ -82,23 +72,10 @@ async def search_sentence(
     
     
     
-    encoded_input = tokenizer(
-        sentence,
-        padding=True,
-        return_tensors="pt",
-        truncation=True,
-        max_length=512,
-    )
-    with torch.no_grad():
-        model_output = model(**encoded_input)
-        token_vectors = model_output["last_hidden_state"]
-    
     new_index = index
-    
+
     # Embeds sentence and adds it to a copy of the vectorstore
-    vector = torch.mean(token_vectors, dim=1)
-    vector = vector.detach().cpu().numpy()
-    vector = normalize(vector, axis=1, norm='l2').astype("float32")
+    vector = embed_texts(tokenizer, model, [sentence])
     vector_id = 1 + max(all_ids_list)
     new_index.add_with_ids(vector, np.array([vector_id], dtype='int64'))
     all_ids_list.append(vector_id)
