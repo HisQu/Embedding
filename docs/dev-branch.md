@@ -56,7 +56,7 @@ merged into `main`; that stays the owners' review.
 | #29 | `feature/query-by-text-and-vector` | query by free text or vector; configurable bounds |
 | #30 | `feature/incremental-index-manifest` | incremental build and index manifest; version 0.4.0 |
 | #31 | `feature/v1-store-migration` | one-time migration from v1 stores; `faiss` extra |
-| #32 | `feature/sandbox-cli` | `embedding index build|update|query` and `embedding model fetch` |
+| #32 | `feature/sandbox-cli` | `embedding index build\|update\|query` and `embedding model fetch` |
 
 #27 has no merge commit of its own: its merge call failed with a GitHub API error, and
 #28's merge brought its commits into `dev`, after which GitHub marked #27 merged.
