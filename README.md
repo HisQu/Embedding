@@ -72,6 +72,20 @@ provide an immutable checkpoint identity that matches those local files, and mus
 change that identity when the model/configuration changes. The `build` extra is
 still available for the legacy FAISS and Mongo workflows.
 
+## Extras and import boundaries
+
+| Install | Adds | Needed for |
+|---|---|---|
+| `embedding` | nothing (standard library) | abbreviation expansion, document index queries and writes |
+| `embedding[encode]` | sentence-transformers (with torch) | `LocalSentenceTransformer`, building indexes from text |
+| `embedding[mongo]` | MongoDBAPI | the MongoDB-backed loaders in `resolve_abbreviations` |
+| `embedding[build]` | `encode`, `mongo`, pandas, xlrd, FAISS, scikit-learn | the FAISS lemma and sentence flows, rebuilding the abbreviation table |
+
+Importing `embedding`, `embedding.resolve_abbreviations` or the index modules loads no
+MongoDBAPI, pandas, FAISS, torch or numpy. Functions that need an extra import it when
+called and name the missing extra in their error. `tests/test_import_boundaries.py`
+guards this.
+
 The offline tests verify production, mapping, eligibility, deterministic ranking
 and atomic writes using injected encoders. They do not measure a real model's
 semantic retrieval quality.
@@ -96,7 +110,7 @@ semantic retrieval quality.
    # Or on Windows
    \venv\Scripts\activate
    ```
-3. Install the query-only package, or include the build extra for legacy FAISS, model and Mongo workflows. This project uses `pyproject.toml` to manage dependencies:
+3. Install the query-only package, or include an extra (see [Extras and import boundaries](#extras-and-import-boundaries)). This project uses `pyproject.toml` to manage dependencies:
    ```
    pip install -e .
    pip install -e '.[build]'
