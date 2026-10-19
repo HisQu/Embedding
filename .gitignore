@@ -33,3 +33,6 @@ vectorstores
 # Build outputs
 build/
 dist/
+
+# Local model caches and scratch
+.local/
