@@ -20,6 +20,8 @@ from ..index_provenance import require_index_identifier
 
 MANIFEST_SCHEMA = "embedding-index-manifest/1"
 PACKAGE_NAME = "embedding"
+JSON_BACKEND = MappingProxyType({"kind": "json"})
+"""The backend of manifests written before backends existed: the schema-2 JSON index."""
 
 
 def manifest_path(index_path: str | Path) -> Path:
@@ -85,10 +87,13 @@ class IndexManifest:
     identity: IndexIdentity
     package: PackageIdentity
     documents: Mapping[str, str]  # document key -> SHA-256 of the embedded text
+    backend: Mapping[str, object] = JSON_BACKEND
+    """How the vectors are stored and searched (`embedding.indexing.backends`)."""
 
     def to_dict(self) -> dict[str, object]:
         return {"schema": MANIFEST_SCHEMA, "index_file": self.index_file,
                 "index_revision": self.index_revision, **self.identity.to_dict(),
+                "backend": dict(self.backend),
                 "package": self.package.to_dict(), "document_count": len(self.documents),
                 "documents": dict(sorted(self.documents.items()))}
 
@@ -106,9 +111,10 @@ class IndexManifest:
         table = value["abbreviation_table"]
         package = value["package"]
         documents = value["documents"]
+        backend = value.get("backend", JSON_BACKEND)
         if not isinstance(package, dict) or not isinstance(documents, dict) \
-                or len(documents) != value["document_count"]:
-            raise ValueError("index manifest package or documents are malformed")
+                or not isinstance(backend, Mapping) or len(documents) != value["document_count"]:
+            raise ValueError("index manifest package, backend or documents are malformed")
         return cls(
             index_file=str(value["index_file"]), index_revision=str(value["index_revision"]),
             identity=IndexIdentity(
@@ -117,6 +123,7 @@ class IndexManifest:
                 TableIdentity(**table) if isinstance(table, dict) else None),
             package=PackageIdentity(**package),
             documents=MappingProxyType({str(key): str(sha) for key, sha in documents.items()}),
+            backend=MappingProxyType(dict(backend)),
         )
 
 

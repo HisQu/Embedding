@@ -6,9 +6,19 @@ import argparse
 from typing import Any
 
 from ..abbreviations import load_packaged_table
-from ..document_index import DocumentIndex, SearchBounds, SearchResult
+from ..document_index import SearchBounds, SearchResult
 from ..index_builder import BatchEmbedder
-from ..indexing.incremental import IndexWrite, build_document_index, update_document_index
+from ..indexing.backends import (
+    IndexBackend,
+    JsonBackend,
+    SearchableIndex,
+    backend_from_description,
+)
+from ..indexing.incremental import (
+    IndexWrite,
+    build_document_index,
+    update_document_index,
+)
 from ..indexing.manifest import (
     IndexIdentity,
     IndexManifest,
@@ -26,9 +36,10 @@ from ..local_encoder import (
 from .inputs import Preprocessing, read_documents, read_eligible, read_keys, read_vector
 
 
-def load_encoder(model: CachedModel, batch_size: int) -> tuple[BatchEmbedder, int]:
-    """The local CPU encoder and its dimension; tests replace this."""
-    encoder = LocalSentenceTransformer(model.path, batch_size=batch_size)
+def load_encoder(model: CachedModel, batch_size: int,
+                 device: str = "cpu") -> tuple[BatchEmbedder, int]:
+    """The local encoder and its dimension; tests replace this."""
+    encoder = LocalSentenceTransformer(model.path, batch_size=batch_size, device=device)
     return encoder, encoder.dimension
 
 
@@ -42,7 +53,8 @@ def index_update(arguments: argparse.Namespace) -> dict[str, Any]:
 
 def index_query(arguments: argparse.Namespace) -> dict[str, Any]:
     manifest = read_manifest(arguments.index)
-    index = DocumentIndex.load(arguments.index, manifest.index_revision)
+    index = backend_from_description(manifest.backend).load(arguments.index,
+                                                             manifest.index_revision)
     preprocessing = _preprocessing_of(manifest)
     bounds = SearchBounds(arguments.max_results, arguments.max_candidates)
     eligible = read_eligible(arguments.eligible, preprocessing) if arguments.eligible else None
@@ -64,7 +76,7 @@ def index_query(arguments: argparse.Namespace) -> dict[str, Any]:
             raise ValueError("a text query needs --model-cache to embed the text")
         model = resolve_cached_model(arguments.model_cache, manifest.identity.model_id,
                                      manifest.identity.model_version)
-        encoder, _ = load_encoder(model, batch_size=1)
+        encoder, _ = load_encoder(model, batch_size=1, device=arguments.device)
         text = arguments.text if arguments.text is not None else \
             arguments.text_file.read_text(encoding="utf-8")
         embedded = preprocessing.text(text)
@@ -86,7 +98,7 @@ def _write(arguments: argparse.Namespace, *, update: bool) -> dict[str, Any]:
                                  arguments.model_revision)
     table = load_packaged_table() if arguments.expand_abbreviations else None
     documents = read_documents(arguments.documents, Preprocessing(table))
-    encoder, dimension = load_encoder(model, arguments.batch_size)
+    encoder, dimension = load_encoder(model, arguments.batch_size, device=arguments.device)
     identity = IndexIdentity(
         model.model_id, model.revision, dimension,
         preprocessing_version_for(arguments.preprocessing_version,
@@ -97,14 +109,23 @@ def _write(arguments: argparse.Namespace, *, update: bool) -> dict[str, Any]:
         remove = read_keys(arguments.remove_file) if arguments.remove_file else []
         written = update_document_index(arguments.index, documents, embedder=encoder,
                                         identity=identity, remove=remove,
-                                        batch_size=arguments.batch_size)
+                                        batch_size=arguments.batch_size,
+                                        backend=_backend(arguments))
     else:
         written = build_document_index(arguments.index, documents, embedder=encoder,
-                                       identity=identity, batch_size=arguments.batch_size)
+                                       identity=identity, batch_size=arguments.batch_size,
+                                       backend=_backend(arguments))
     return {"index": _index_summary(written.manifest),
             "manifest_file": str(manifest_path(arguments.index)),
             "encoded": list(written.encoded), "reused": list(written.reused),
             "kept": len(written.kept), "removed": list(written.removed)}
+
+
+def _backend(arguments: argparse.Namespace) -> IndexBackend:
+    if arguments.backend == "json":
+        return JsonBackend()
+    return backend_from_description({"kind": "faiss", "factory": arguments.faiss_factory,
+                                     "metric": arguments.faiss_metric})
 
 
 def _preprocessing_of(manifest: IndexManifest) -> Preprocessing:
@@ -120,11 +141,12 @@ def _preprocessing_of(manifest: IndexManifest) -> Preprocessing:
 
 def _index_summary(manifest: IndexManifest) -> dict[str, Any]:
     return {"index_file": manifest.index_file, "index_revision": manifest.index_revision,
-            **manifest.identity.to_dict(), "package": manifest.package.to_dict(),
+            **manifest.identity.to_dict(), "backend": dict(manifest.backend),
+            "package": manifest.package.to_dict(),
             "document_count": len(manifest.documents)}
 
 
-def _hits(index: DocumentIndex, result: SearchResult) -> dict[str, Any]:
+def _hits(index: SearchableIndex, result: SearchResult) -> dict[str, Any]:
     hits = []
     for hit in result.hits:
         document = index.references[index.document_vectors[hit.document_id]].document

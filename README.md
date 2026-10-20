@@ -80,7 +80,7 @@ still available for the legacy FAISS and Mongo workflows.
 | `embedding` | nothing (standard library) | abbreviation expansion, document index queries and writes |
 | `embedding[encode]` | sentence-transformers (with torch) | `LocalSentenceTransformer`, building indexes from text |
 | `embedding[mongo]` | MongoDBAPI | the MongoDB-backed loaders in `resolve_abbreviations` |
-| `embedding[faiss]` | faiss-cpu, numpy | reading v1 FAISS stores during migration |
+| `embedding[faiss]` | faiss-cpu, numpy | the FAISS index backend; reading v1 FAISS stores during migration |
 | `embedding[build]` | `encode`, `mongo`, `faiss`, pandas, xlrd, scikit-learn | the FAISS lemma and sentence flows, rebuilding the abbreviation table |
 
 Importing `embedding`, `embedding.resolve_abbreviations` or the index modules loads no
@@ -219,6 +219,27 @@ text) or `text` (preprocessed like the index); without it every indexed document
 candidate. The result holds the index identity, the query (for text: the text actually
 embedded) and `hits` with `document_key`, `score`, `document_id`, `revision` and
 `text_sha256`, best first, ties by key.
+
+**FAISS backend for whole corpora.** The JSON index scores in pure Python and suits
+up to about 10,000 documents. For a corpus, build with `--backend faiss` (needs the
+`faiss` extra) and give the index a `.faiss` name:
+```
+embedding index build --index out/corpus.faiss --documents in/documents.jsonl \
+    --backend faiss [--faiss-factory Flat] [--faiss-metric inner_product] \
+    [--device auto] --model-cache /path/to/models
+```
+It writes the same manifest (with `backend: {kind, factory, metric}`) and the same
+per-vector source mappings, and stays incremental by document digest: `update` embeds
+only new or changed documents and keeps the other vectors byte for byte. Beside the
+`.faiss` search structure it keeps `<stem>.vectors.npy` (L2-normalised float32, the
+source of truth) and `<stem>.mapping.json`, whose digest is the `index_revision` and
+covers the vector bytes. The default `Flat` searches exactly, so its rankings equal the
+JSON index's (cosine, ties by key); any FAISS factory string works, for example
+`HNSW32` for approximate search. `query` reads the backend from the manifest, and no
+candidate bound applies. Queries run on the CPU (`faiss-cpu`). `--device auto` runs the
+model on a GPU when one is there; GPU and CPU vectors may differ in the last digits, so
+record the index revision, not the device. From Python: `build_document_index(...,
+backend=FaissBackend())` from `embedding.indexing.faiss_backend`.
 
 **From a PEP 723 tool**, pin the package by commit and install with the `encode` extra:
 ```

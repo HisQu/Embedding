@@ -36,7 +36,7 @@ def workspace(tmp_path, monkeypatch):
 
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
-    monkeypatch.setattr(commands, "load_encoder", lambda model, batch_size: (Encoder(), 3))
+    monkeypatch.setattr(commands, "load_encoder", lambda model, batch_size, device: (Encoder(), 3))
     Encoder.texts = []
     repository = tmp_path / "cache" / "models--fictional--encoder"
     (repository / "snapshots" / COMMIT).mkdir(parents=True)
