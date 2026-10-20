@@ -51,6 +51,8 @@ def _parser() -> argparse.ArgumentParser:
     for name, function, help_text in (
         ("build", commands.index_build, "write a new index of the given documents"),
         ("update", commands.index_update, "embed new and changed documents only"),
+        ("migrate", commands.index_migrate,
+         "write a new index from a v1 store, reusing verified vectors"),
     ):
         command = index_commands.add_parser(name, help=help_text)
         command.set_defaults(command=function)
@@ -74,6 +76,8 @@ def _parser() -> argparse.ArgumentParser:
         if name == "update":
             command.add_argument("--remove-file", type=Path,
                                  help="document keys to drop, one per line")
+        if name == "migrate":
+            _migration(command)
 
     query = index_commands.add_parser("query", help="rank indexed documents")
     query.set_defaults(command=commands.index_query)
@@ -102,6 +106,20 @@ def _parser() -> argparse.ArgumentParser:
     fetch.set_defaults(command=commands.model_fetch, output=None)
     _model(fetch)
     return parser
+
+
+def _migration(command: argparse.ArgumentParser) -> None:
+    from ..indexing.migration import DEFAULT_MINIMUM_COSINE, DEFAULT_VERIFY_SAMPLE
+
+    source = command.add_mutually_exclusive_group(required=True)
+    source.add_argument("--v1-faiss-store", type=Path,
+                        help="a v1 FAISS store (IndexIDMap), such as "
+                             "paraphrase-multilingual-mpnet_resolved")
+    source.add_argument("--schema-one-index", type=Path, help="a schema-1 index file")
+    command.add_argument("--legacy-ids", type=Path,
+                         help="JSON Lines of document_key and faiss_id (v1 FAISS stores)")
+    command.add_argument("--verify-sample", type=int, default=DEFAULT_VERIFY_SAMPLE)
+    command.add_argument("--minimum-cosine", type=float, default=DEFAULT_MINIMUM_COSINE)
 
 
 def _device(command: argparse.ArgumentParser) -> None:

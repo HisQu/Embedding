@@ -10,8 +10,11 @@ from typing import Sequence, cast
 
 from .index_builder import validate_batch_size
 
-# v1's model (lemma_embedding.py): 768 dimensions, L2-normalised.
-DEFAULT_MODEL_ID = "sentence-transformers/all-mpnet-base-v2"
+# The model of v1's production index `paraphrase-multilingual-mpnet_resolved` (768
+# dimensions), built by lemma_embedding.py on abbreviation-expanded text. Only a default:
+# callers pass the model as a parameter (`--model-id`), and a model evaluation may
+# recommend another.
+DEFAULT_MODEL_ID = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
 
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 
