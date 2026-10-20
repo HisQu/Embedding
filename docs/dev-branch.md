@@ -59,6 +59,7 @@ merged into `main`; that stays the owners' review.
 | #32 | `feature/sandbox-cli` | `embedding index build\|update\|query` and `embedding model fetch` |
 | #33 | `feature/faiss-backend` | a FAISS backend for corpus-sized indexes, same manifest; `--backend`, `--device` |
 | #34 | `feature/default-model-and-v1-import` | default model `paraphrase-multilingual-mpnet-base-v2` (v1 production); `index migrate` into either backend |
+| #36 | `release/0.5.0` | version 0.5.0, so a pre-built wheel of `dev` (FAISS backend, default model) is pinned by version |
 
 #27 has no merge commit of its own: its merge call failed with a GitHub API error, and
 #28's merge brought its commits into `dev`, after which GitHub marked #27 merged.
