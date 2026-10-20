@@ -66,7 +66,8 @@ def fetch_model(cache_folder: str | Path, model_id: str = DEFAULT_MODEL_ID,
 
 class LocalSentenceTransformer:
     def __init__(self, model_path: str | Path, *, device: str = "cpu",
-                 batch_size: int = 32) -> None:
+                 batch_size: int = 32, chunk_tokens: int | None = None,
+                 prompt: str = "") -> None:
         path = Path(model_path).resolve()
         if not path.is_dir():
             raise ValueError("embedding model must be an existing local directory; provision a checkpoint first")
@@ -82,6 +83,11 @@ class LocalSentenceTransformer:
         self._model = model_type(str(path), device=device, local_files_only=True,
                                  trust_remote_code=False)
         self._batch_size = batch_size
+        self._prompt = prompt
+        if chunk_tokens is not None and chunk_tokens < 3:
+            raise ValueError("chunk_tokens must be at least three")
+        self._chunk_tokens = min(chunk_tokens, self._model.max_seq_length) \
+            if chunk_tokens is not None else None
 
     @property
     def dimension(self) -> int:
@@ -92,6 +98,12 @@ class LocalSentenceTransformer:
         return int(method())
 
     def encode(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
+        if self._chunk_tokens is not None:
+            from .token_chunks import encode_token_chunks
+            values, _ = encode_token_chunks(self._model, texts, cap=self._chunk_tokens,
+                                            batch_size=self._batch_size, prompt=self._prompt)
+            return cast(list[list[float]], values.tolist())
         values = self._model.encode(list(texts), batch_size=self._batch_size,
-                                    show_progress_bar=False, convert_to_numpy=True)
+                                    show_progress_bar=False, convert_to_numpy=True,
+                                    **({"prompt": self._prompt} if self._prompt else {}))
         return cast(list[list[float]], values.tolist())

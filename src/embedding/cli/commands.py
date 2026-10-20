@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 from typing import Any
 
 from ..abbreviations import load_packaged_table
@@ -51,6 +52,31 @@ def load_encoder(model: CachedModel, batch_size: int,
     return encoder, encoder.dimension
 
 
+def _encoder(model: CachedModel, batch_size: int, arguments: argparse.Namespace,
+             preprocessing: str = "") -> tuple[BatchEmbedder, int]:
+    marker = "+token-chunk-mean-v1:"
+    recorded = int(preprocessing.split(marker)[1].split("+")[0]) if marker in preprocessing else None
+    requested = arguments.chunk_tokens
+    if preprocessing and recorded is None and requested is not None:
+        raise ValueError("the index manifest does not record chunk aggregation")
+    if recorded is not None and requested is not None and recorded != requested:
+        raise ValueError("query chunk size differs from the index manifest")
+    chunk_tokens = recorded if recorded is not None else requested
+    prompt_marker = "+query-instruction-base64:"
+    prompt = ""
+    if preprocessing and prompt_marker in preprocessing:
+        encoded = preprocessing.split(prompt_marker)[1].split("+")[0]
+        prompt = base64.urlsafe_b64decode(encoded).decode("utf-8")
+    if preprocessing and arguments.query_instruction is not None and arguments.query_instruction != prompt:
+        raise ValueError("query instruction differs from the index manifest")
+    if chunk_tokens is None and not prompt:
+        return load_encoder(model, batch_size, device=arguments.device)
+    encoder = LocalSentenceTransformer(model.path, batch_size=batch_size,
+                                       device=arguments.device, chunk_tokens=chunk_tokens,
+                                       prompt=prompt)
+    return encoder, encoder.dimension
+
+
 def index_build(arguments: argparse.Namespace) -> dict[str, Any]:
     return _write(arguments, update=False)
 
@@ -84,7 +110,7 @@ def index_query(arguments: argparse.Namespace) -> dict[str, Any]:
             raise ValueError("a text query needs --model-cache to embed the text")
         model = resolve_cached_model(arguments.model_cache, manifest.identity.model_id,
                                      manifest.identity.model_version)
-        encoder, _ = load_encoder(model, batch_size=1, device=arguments.device)
+        encoder, _ = _encoder(model, 1, arguments, manifest.identity.preprocessing_version)
         text = arguments.text if arguments.text is not None else \
             arguments.text_file.read_text(encoding="utf-8")
         embedded = preprocessing.text(text)
@@ -132,10 +158,16 @@ def _inputs(
                                  arguments.model_revision)
     table = load_packaged_table() if arguments.expand_abbreviations else None
     documents = read_documents(arguments.documents, Preprocessing(table))
-    encoder, dimension = load_encoder(model, arguments.batch_size, device=arguments.device)
+    encoder, dimension = _encoder(model, arguments.batch_size, arguments)
+    preprocessing_version = arguments.preprocessing_version
+    if arguments.query_instruction:
+        encoded = base64.urlsafe_b64encode(arguments.query_instruction.encode("utf-8")).decode("ascii")
+        preprocessing_version += f"+query-instruction-base64:{encoded}"
+    if arguments.chunk_tokens is not None:
+        preprocessing_version += f"+token-chunk-mean-v1:{arguments.chunk_tokens}"
     identity = IndexIdentity(
         model.model_id, model.revision, dimension,
-        preprocessing_version_for(arguments.preprocessing_version,
+        preprocessing_version_for(preprocessing_version,
                                   table.identity if table else None),
         table.identity if table else None)
     return documents, encoder, identity

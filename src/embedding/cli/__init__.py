@@ -123,6 +123,10 @@ def _migration(command: argparse.ArgumentParser) -> None:
 
 
 def _device(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--query-instruction",
+                         help="query-only prefix, frozen in build provenance and inferred on text queries")
+    command.add_argument("--chunk-tokens", type=int,
+                         help="cover all tokens using normalized chunk means; queries infer this from the manifest")
     command.add_argument("--device", default="cpu",
                          help="where the model runs: cpu, cuda, cuda:<n> or auto (a GPU "
                               "if one is there); vectors may differ in the last digits")
