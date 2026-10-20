@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import Collection, Mapping
 
-from ..document_index import DEFAULT_SEARCH_BOUNDS, DocumentIndex, SearchBounds, SearchResult
+from ..document_index import DEFAULT_SEARCH_BOUNDS, SearchBounds, SearchResult
 from ..index_builder import BatchEmbedder
+from .backends import SearchableIndex
 
 
 def similar_to_text(
-    index: DocumentIndex, text: str, *, embedder: BatchEmbedder, model_id: str,
+    index: SearchableIndex, text: str, *, embedder: BatchEmbedder, model_id: str,
     model_version: str, eligible: Mapping[str, str] | None, limit: int,
     exclude: Collection[str] = (), bounds: SearchBounds = DEFAULT_SEARCH_BOUNDS,
 ) -> SearchResult:

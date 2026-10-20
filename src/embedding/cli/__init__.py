@@ -63,6 +63,14 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("--preprocessing-version", default="exact-whole-document-v1",
                              help="the caller's name for its preprocessing")
         command.add_argument("--batch-size", type=int, default=32)
+        command.add_argument("--backend", choices=("json", "faiss"), default="json",
+                             help="json: the standard-library index, for small sets; "
+                                  "faiss: corpus-sized sets (needs embedding[faiss])")
+        command.add_argument("--faiss-factory", default="Flat",
+                             help="FAISS index factory string; Flat searches exactly")
+        command.add_argument("--faiss-metric", choices=("inner_product", "l2"),
+                             default="inner_product")
+        _device(command)
         if name == "update":
             command.add_argument("--remove-file", type=Path,
                                  help="document keys to drop, one per line")
@@ -77,6 +85,7 @@ def _parser() -> argparse.ArgumentParser:
     subject.add_argument("--document", help="the key of an indexed document")
     query.add_argument("--document-sha256", help="expected text SHA-256 of --document")
     query.add_argument("--model-cache", type=Path, help="cache folder (text queries)")
+    _device(query)
     query.add_argument("--eligible", type=Path,
                        help="JSON Lines of document_key with text_sha256 or text; "
                             "default: every indexed document")
@@ -95,8 +104,15 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _device(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--device", default="cpu",
+                         help="where the model runs: cpu, cuda, cuda:<n> or auto (a GPU "
+                              "if one is there); vectors may differ in the last digits")
+
+
 def _common(command: argparse.ArgumentParser) -> None:
-    command.add_argument("--index", type=Path, required=True, help="the index JSON file")
+    command.add_argument("--index", type=Path, required=True,
+                         help="the index file (.json, or .faiss with --backend faiss)")
     command.add_argument("--output", type=Path, help="write the JSON result here")
 
 

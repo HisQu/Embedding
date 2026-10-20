@@ -68,6 +68,8 @@ class LocalSentenceTransformer:
         if not path.is_dir():
             raise ValueError("embedding model must be an existing local directory; provision a checkpoint first")
         validate_batch_size(batch_size)
+        if device == "auto":
+            device = "cuda" if import_module("torch").cuda.is_available() else "cpu"
         try:
             model_type = import_module("sentence_transformers").SentenceTransformer
         except ModuleNotFoundError as error:
