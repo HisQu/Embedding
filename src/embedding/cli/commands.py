@@ -7,7 +7,7 @@ from typing import Any
 
 from ..abbreviations import load_packaged_table
 from ..document_index import SearchBounds, SearchResult
-from ..index_builder import BatchEmbedder
+from ..index_builder import BatchEmbedder, IndexDocument
 from ..indexing.backends import (
     IndexBackend,
     JsonBackend,
@@ -26,6 +26,7 @@ from ..indexing.manifest import (
     preprocessing_version_for,
     read_manifest,
 )
+from ..indexing.migration import FaissStoreVectors, SchemaOneIndexVectors, migrate_index
 from ..indexing.query import similar_to_text
 from ..local_encoder import (
     CachedModel,
@@ -33,7 +34,14 @@ from ..local_encoder import (
     fetch_model,
     resolve_cached_model,
 )
-from .inputs import Preprocessing, read_documents, read_eligible, read_keys, read_vector
+from .inputs import (
+    Preprocessing,
+    read_documents,
+    read_eligible,
+    read_keys,
+    read_legacy_ids,
+    read_vector,
+)
 
 
 def load_encoder(model: CachedModel, batch_size: int,
@@ -87,13 +95,39 @@ def index_query(arguments: argparse.Namespace) -> dict[str, Any]:
     return {"index": _index_summary(manifest), "query": query, **_hits(index, result)}
 
 
+def index_migrate(arguments: argparse.Namespace) -> dict[str, Any]:
+    """Build a new index from a v1 store, reusing its vectors only after verification."""
+    documents, encoder, identity = _inputs(arguments)
+    source = (
+        SchemaOneIndexVectors(arguments.schema_one_index, identity=identity)
+        if arguments.schema_one_index is not None
+        else FaissStoreVectors(arguments.v1_faiss_store,
+                               legacy_ids=read_legacy_ids(arguments.legacy_ids))
+    )
+    report = migrate_index(arguments.index, documents, source=source, embedder=encoder,
+                           identity=identity, batch_size=arguments.batch_size,
+                           verify_sample=arguments.verify_sample,
+                           minimum_cosine=arguments.minimum_cosine,
+                           backend=_backend(arguments))
+    return {"index": _index_summary(report.write.manifest),
+            "manifest_file": str(manifest_path(arguments.index)),
+            "stored_vectors_found": report.stored_vectors_found,
+            "verified": report.verified, "minimum_cosine": report.minimum_cosine,
+            "stored_vectors_used": report.stored_vectors_used,
+            "encoded": len(report.write.encoded), "reused": len(report.write.reused),
+            "seconds": round(report.seconds, 3)}
+
+
 def model_fetch(arguments: argparse.Namespace) -> dict[str, Any]:
     model = fetch_model(arguments.model_cache, arguments.model_id, arguments.model_revision)
     return {"model_id": model.model_id, "model_revision": model.revision,
             "path": str(model.path)}
 
 
-def _write(arguments: argparse.Namespace, *, update: bool) -> dict[str, Any]:
+def _inputs(
+    arguments: argparse.Namespace,
+) -> tuple[list[IndexDocument], BatchEmbedder, IndexIdentity]:
+    """The documents, encoder and index identity a build names."""
     model = resolve_cached_model(arguments.model_cache, arguments.model_id,
                                  arguments.model_revision)
     table = load_packaged_table() if arguments.expand_abbreviations else None
@@ -104,6 +138,11 @@ def _write(arguments: argparse.Namespace, *, update: bool) -> dict[str, Any]:
         preprocessing_version_for(arguments.preprocessing_version,
                                   table.identity if table else None),
         table.identity if table else None)
+    return documents, encoder, identity
+
+
+def _write(arguments: argparse.Namespace, *, update: bool) -> dict[str, Any]:
+    documents, encoder, identity = _inputs(arguments)
     written: IndexWrite
     if update:
         remove = read_keys(arguments.remove_file) if arguments.remove_file else []

@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from ..index_builder import BatchEmbedder, IndexDocument, encode_in_batches
+from .backends import IndexBackend
 from .incremental import IndexWrite, VectorSource, build_document_index
 from .manifest import IndexIdentity
 
@@ -104,9 +105,12 @@ def migrate_index(
     path: str | Path, documents: Sequence[IndexDocument], *, source: VectorSource,
     embedder: BatchEmbedder, identity: IndexIdentity, batch_size: int = 32,
     verify_sample: int = DEFAULT_VERIFY_SAMPLE,
-    minimum_cosine: float = DEFAULT_MINIMUM_COSINE,
+    minimum_cosine: float = DEFAULT_MINIMUM_COSINE, backend: IndexBackend | None = None,
 ) -> MigrationReport:
-    """Build a new index at `path` from a v1 source, re-embedding what cannot be reused."""
+    """Build a new index at `path` from a v1 source, re-embedding what cannot be reused.
+
+    `backend` stores the new index (default: the JSON index; `FaissBackend` for corpora).
+    """
     started = time.perf_counter()
     stored = {document.document.document_key: vector for document in documents
               if (vector := source.vector_for(document)) is not None}
@@ -120,7 +124,8 @@ def migrate_index(
     known = {**fresh, **{key: vector for key, vector in stored.items() if key not in fresh}} \
         if usable else fresh
     write = build_document_index(path, documents, embedder=embedder, identity=identity,
-                                 batch_size=batch_size, reuse=_KnownVectors(known))
+                                 batch_size=batch_size, reuse=_KnownVectors(known),
+                                 backend=backend)
     return MigrationReport(write, len(stored), len(sample), min(cosines, default=None), usable,
                            time.perf_counter() - started)
 

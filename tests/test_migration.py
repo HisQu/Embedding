@@ -108,3 +108,51 @@ def test_wrong_faiss_mapping_falls_back_to_re_embedding(tmp_path):
                            embedder=encoder, identity=IDENTITY)
     assert not report.stored_vectors_used
     assert sorted(encoder.texts) == sorted(TEXTS.values())  # each text embedded once
+
+
+def test_a_v1_faiss_store_migrates_into_the_faiss_backend(tmp_path):
+    from embedding.indexing.faiss_backend import FaissBackend, FaissDocumentIndex
+
+    store = tmp_path / "paraphrase-multilingual-mpnet_resolved"
+    faiss_store(store, {10300001001 + n: vector(TEXTS[f"doc-{n}"]) for n in range(40)})
+    encoder = Encoder()
+    report = migrate_index(tmp_path / "corpus.faiss",
+                           [document(key, text) for key, text in TEXTS.items()],
+                           source=FaissStoreVectors(store, legacy_ids={
+                               f"doc-{n}": 10300001001 + n for n in range(40)}),
+                           embedder=encoder, identity=IDENTITY, backend=FaissBackend())
+    assert report.stored_vectors_used and report.write.encoded == ()
+    manifest = read_manifest(tmp_path / "corpus.faiss")
+    assert manifest.backend["kind"] == "faiss"
+    index = FaissDocumentIndex.load(tmp_path / "corpus.faiss", manifest.index_revision)
+    hits = index.similar_to_vector(vector(TEXTS["doc-7"]), None, 1).hits
+    assert hits[0].document_id == "doc-7"
+
+
+def test_the_cli_migrates_a_v1_store(tmp_path, monkeypatch):
+    from embedding.cli import commands, main
+
+    store = tmp_path / "store"
+    faiss_store(store, {10300001001 + n: vector(TEXTS[f"doc-{n}"]) for n in range(40)})
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    (tmp_path / "cache" / "models--fictional--model" / "snapshots" / commit).mkdir(
+        parents=True)
+    monkeypatch.setattr(commands, "load_encoder",
+                        lambda model, batch_size, device: (Encoder(), 4))
+    (tmp_path / "documents.jsonl").write_text("\n".join(
+        json.dumps({"document_key": key, "project_id": "project", "corpus_id": "corpus",
+                    "document_id": key, "revision": "v1", "text": text})
+        for key, text in TEXTS.items()), encoding="utf-8")
+    (tmp_path / "ids.jsonl").write_text("\n".join(
+        json.dumps({"document_key": f"doc-{n}", "faiss_id": 10300001001 + n})
+        for n in range(40)), encoding="utf-8")
+    assert main([str(argument) for argument in [
+        "index", "migrate", "--index", tmp_path / "corpus.faiss", "--backend", "faiss",
+        "--documents", tmp_path / "documents.jsonl", "--v1-faiss-store", store,
+        "--legacy-ids", tmp_path / "ids.jsonl", "--model-cache", tmp_path / "cache",
+        "--model-id", "fictional/model", "--model-revision", commit,
+        "--output", tmp_path / "migration.json"]]) == 0
+    result = json.loads((tmp_path / "migration.json").read_text(encoding="utf-8"))
+    assert result["stored_vectors_used"] and result["encoded"] == 0
+    assert result["index"]["backend"]["kind"] == "faiss"
+    assert result["index"]["document_count"] == 40

@@ -162,6 +162,16 @@ report = migrate_index("examples.json", documents,
 report.stored_vectors_used, report.write.encoded, report.seconds
 ```
 
+`backend=FaissBackend()` writes the new index with the FAISS backend, which suits a
+whole corpus. From the command line:
+```
+embedding index migrate --index out/corpus.faiss --backend faiss \n    --documents in/documents.jsonl --v1-faiss-store RG_embedded/paraphrase-multilingual-mpnet_resolved \n    --legacy-ids in/ids.jsonl --model-cache /path/to/models --model-revision <commit> \n    [--verify-sample 16] [--minimum-cosine 0.999] [--device auto] --output out/migration.json
+```
+`--legacy-ids` lines hold `document_key` and `faiss_id`. v1's lemma stores number each
+sub-entry `<regest ID><three digits>` and embed `header + " " + sub-entry` with
+abbreviations expanded, so a document that is exactly that text maps to that ID.
+`--schema-one-index` reads a schema-1 index file instead.
+
 Measured with `scripts/migration_benchmark.py` for 1,000 fictional documents of 60 to
 200 words with `all-mpnet-base-v2` on the CPU (AMD Ryzen 7 7800X3D, 8 cores, batch size
 32): reusing verified FAISS vectors took 4.9 s (16 re-embedded for verification);
@@ -180,12 +190,14 @@ JSON object `{"error": …}` on standard error with exit code 1.
 embedding model fetch --model-cache /path/to/models
 # or, from Python:
 from embedding.local_encoder import fetch_model
-fetch_model("/path/to/models")   # sentence-transformers/all-mpnet-base-v2, ref main
+fetch_model("/path/to/models")   # the default model, ref main
 ```
-Both print or return the exact commit, for example
-`e8c3b32edf5434bc2275fc9bab85f82640a19130`. The folder uses the Hugging Face cache layout
-(`models--<org>--<name>/snapshots/<commit>/`, about 420 MB for all-mpnet-base-v2) and can
-be mounted read-only afterwards. `--model-revision <commit>` pins the exact checkpoint;
+The default model is `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, the
+model of v1's production index `paraphrase-multilingual-mpnet_resolved` (768 dimensions).
+It is only a default: every command takes `--model-id`, and callers should pass the model
+they chose as a parameter. Both print or return the exact commit. The folder uses the
+Hugging Face cache layout (`models--<org>--<name>/snapshots/<commit>/`, about 1.1 GB for
+the default model) and can be mounted read-only afterwards. `--model-revision <commit>` pins the exact checkpoint;
 the default `main` resolves through the cache's own ref, without network.
 
 **Build or update** from a JSON Lines file of documents (one object per line with

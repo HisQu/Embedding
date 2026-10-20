@@ -72,6 +72,18 @@ def read_keys(path: str | Path) -> list[str]:
     return [line.strip() for line in lines if line.strip()]
 
 
+def read_legacy_ids(path: str | Path) -> dict[str, int]:
+    """Lines `{"document_key", "faiss_id"}`: which v1 FAISS ID was embedded from exactly
+    the document's text."""
+    ids: dict[str, int] = {}
+    for line, fields in _json_lines(path):
+        faiss_id = fields.get("faiss_id")
+        if type(faiss_id) is not int:
+            raise ValueError(f"line {line}: 'faiss_id' must be an integer")
+        ids[_string(fields, "document_key", line)] = faiss_id
+    return ids
+
+
 def read_vector(path: str | Path) -> list[float]:
     values = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(values, list) or not all(type(value) in (int, float) for value in values):
