@@ -44,8 +44,8 @@ than when embedded alone, and `embed_lemma` did not truncate long texts. The por
 
 ## Later work based on `dev`
 
-Seven stacked pull requests, opened by the DMW v2 integration work and merged into `dev`
-in order with merge commits, so that a caller can pin one `dev` commit. They are not
+Pull requests opened by the DMW v2 integration work and merged into `dev` in order with
+merge commits, so that a caller can pin one `dev` commit. They are not
 merged into `main`; that stays the owners' review.
 
 | PR | Branch | Gap closed |
@@ -57,6 +57,8 @@ merged into `main`; that stays the owners' review.
 | #30 | `feature/incremental-index-manifest` | incremental build and index manifest; version 0.4.0 |
 | #31 | `feature/v1-store-migration` | one-time migration from v1 stores; `faiss` extra |
 | #32 | `feature/sandbox-cli` | `embedding index build\|update\|query` and `embedding model fetch` |
+| #33 | `feature/faiss-backend` | a FAISS backend for corpus-sized indexes, same manifest; `--backend`, `--device` |
+| #34 | `feature/default-model-and-v1-import` | default model `paraphrase-multilingual-mpnet-base-v2` (v1 production); `index migrate` into either backend |
 
 #27 has no merge commit of its own: its merge call failed with a GitHub API error, and
 #28's merge brought its commits into `dev`, after which GitHub marked #27 merged.
