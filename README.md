@@ -88,6 +88,11 @@ MongoDBAPI, pandas, FAISS, torch or numpy. Functions that need an extra import i
 called and name the missing extra in their error. `tests/test_import_boundaries.py`
 guards this.
 
+**Building the wheel:** `uv build --wheel`. The `uv_build` backend writes every file with the
+same mode and time, so one commit builds one wheel, byte for byte, on any machine, provided its
+files are checked out as committed: `git -c core.autocrlf=false checkout …`. Git for Windows'
+default, `core.autocrlf=true`, would write CRLF into it.
+
 **Three ways to query** an index (`DocumentIndex.load(path, revision)`), all ranked by
 cosine, ties by document key:
 
