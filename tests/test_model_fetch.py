@@ -38,7 +38,7 @@ class Hub:
     def __init__(self, files: dict[str, bytes]) -> None:
         self.files = files
 
-    def HfApi(self):  # noqa: N802 - the hub's name
+    def HfApi(self):
         siblings = [SimpleNamespace(rfilename=name) for name in self.files]
         return SimpleNamespace(model_info=lambda model_id, revision: SimpleNamespace(
             sha=COMMIT, siblings=siblings))
