@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import posixpath
 import re
 from dataclasses import dataclass
 from importlib import import_module
@@ -17,6 +19,11 @@ from .index_builder import validate_batch_size
 DEFAULT_MODEL_ID = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
 
 _COMMIT = re.compile(r"[0-9a-f]{40}")
+# The weights the encoder's torch backend reads, in its order of preference, and every
+# weight format a checkpoint repository may carry beside them (TensorFlow, Flax, Rust,
+# ONNX, GGUF), which a fetch leaves out.
+_ENCODER_WEIGHTS = (".safetensors", ".bin")
+_WEIGHT_FORMATS = (*_ENCODER_WEIGHTS, ".h5", ".msgpack", ".ot", ".onnx", ".gguf")
 
 
 @dataclass(frozen=True)
@@ -52,7 +59,12 @@ def resolve_cached_model(cache_folder: str | Path, model_id: str = DEFAULT_MODEL
 
 def fetch_model(cache_folder: str | Path, model_id: str = DEFAULT_MODEL_ID,
                 revision: str = "main") -> CachedModel:
-    """Download a checkpoint into `cache_folder`. Install time only: this uses the network."""
+    """Download the files of a checkpoint the local encoder reads into `cache_folder`.
+
+    Install time only: this uses the network. A repository may also hold exports for other
+    runtimes (ONNX, OpenVINO, TensorFlow) and a second copy of the weights; those stay on
+    the hub, so the default model takes about 1.1 GB of its 11 GB.
+    """
     try:
         hub = import_module("huggingface_hub")
     except ModuleNotFoundError as error:
@@ -60,8 +72,41 @@ def fetch_model(cache_folder: str | Path, model_id: str = DEFAULT_MODEL_ID,
             raise
         raise RuntimeError("fetching a model requires the optional embedding[encode] extra") \
             from None
-    path = Path(hub.snapshot_download(model_id, revision=revision, cache_dir=str(cache_folder)))
+    info = hub.HfApi().model_info(model_id, revision=revision)
+    files = [sibling.rfilename for sibling in info.siblings or ()]
+    module_folders: list[str] = []
+    if "modules.json" in files:
+        listing = hub.hf_hub_download(model_id, "modules.json", revision=info.sha,
+                                      cache_dir=str(cache_folder))
+        module_folders = [module["path"]
+                          for module in json.loads(Path(listing).read_text(encoding="utf-8"))]
+    wanted = _encoder_files(files, module_folders)
+    if not any(name.endswith(_ENCODER_WEIGHTS) for name in wanted):
+        raise RuntimeError(f"model {model_id}@{revision} has no weights the local encoder reads "
+                           "(model.safetensors or pytorch_model.bin)")
+    path = Path(hub.snapshot_download(model_id, revision=revision, cache_dir=str(cache_folder),
+                                      allow_patterns=wanted))
+    if path.name != info.sha:
+        raise RuntimeError(f"model {model_id}@{revision} moved to another commit during the "
+                           "fetch; fetch it again")
     return CachedModel(model_id, path.name, path)
+
+
+def _encoder_files(repository_files: Sequence[str], module_folders: Sequence[str]) -> list[str]:
+    """The files of a checkpoint the local encoder reads.
+
+    `SentenceTransformer` reads the repository's root and the folder of each module its
+    `modules.json` names: every configuration and tokenizer file there, and one copy of the
+    weights, safetensors where the folder has them, else PyTorch's `.bin` (the order
+    transformers and sentence-transformers load them in).
+    """
+    chosen: list[str] = []
+    for folder in {""} | {folder.strip("/") for folder in module_folders}:
+        here = [name for name in repository_files if posixpath.dirname(name) == folder]
+        weights = ".safetensors" if any(name.endswith(".safetensors") for name in here) else ".bin"
+        chosen += [name for name in here
+                   if not name.endswith(_WEIGHT_FORMATS) or name.endswith(weights)]
+    return sorted(chosen)
 
 
 class LocalSentenceTransformer:
