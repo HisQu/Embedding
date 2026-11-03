@@ -6,7 +6,7 @@ build-backend = "uv_build"
 
 [project]
 name = "embedding"
-version = "0.5.0"
+version = "0.5.1"
 description = "Embedding entries in the Reportorium Germanicum"
 readme = "README.md"
 requires-python = ">=3.8"

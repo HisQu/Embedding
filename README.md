@@ -200,9 +200,12 @@ fetch_model("/path/to/models")   # the default model, ref main
 The default model is `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, the
 model of v1's production index `paraphrase-multilingual-mpnet_resolved` (768 dimensions).
 It is only a default: every command takes `--model-id`, and callers should pass the model
-they chose as a parameter. Both print or return the exact commit. The folder uses the
+they chose as a parameter. Both print or return the exact commit. The fetch takes only
+what the local encoder reads: the configurations and tokenizer of the root and of each
+module in `modules.json`, and one copy of the weights (`model.safetensors`, else
+`pytorch_model.bin`). ONNX, OpenVINO and TensorFlow exports stay on the hub. The folder uses the
 Hugging Face cache layout (`models--<org>--<name>/snapshots/<commit>/`, about 1.1 GB for
-the default model) and can be mounted read-only afterwards. `--model-revision <commit>` pins the exact checkpoint;
+the default model, whose repository holds 11 GB) and can be mounted read-only afterwards. `--model-revision <commit>` pins the exact checkpoint;
 the default `main` resolves through the cache's own ref, without network.
 
 **Build or update** from a JSON Lines file of documents (one object per line with
